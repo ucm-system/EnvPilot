@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# SQLite 数据库（含机器台账 / SSH 凭据，禁止入库；部署时通过卷挂载持久化）
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+*.tmp

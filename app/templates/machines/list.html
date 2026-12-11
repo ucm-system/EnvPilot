@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}机器列表{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <!-- 搜索 + 筛选 -->
+    <form method="get" action="/machines" class="row row-cols-auto g-2 align-items-center flex-grow-1">
+      <div class="col">
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="搜索主机名 / IP">
+      </div>
+      <div class="col">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">全部状态</option>
+          {% for k, v in MACHINE_STATUS.items() %}
+          <option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="env_type" class="form-select form-select-sm">
+          <option value="">全部环境类型</option>
+          {% for t in ['CUDA', 'Ascend', '通用'] %}
+          <option value="{{ t }}" {% if env_type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="arch" class="form-select form-select-sm">
+          <option value="">全部架构</option>
+          {% for a in ['x86_64', 'ARM64'] %}
+          <option value="{{ a }}" {% if arch == a %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="pool_id" class="form-select form-select-sm">
+          <option value="">全部资源池</option>
+          {% for p in pools %}
+          <option value="{{ p.id }}" {% if pool_id == p.id|string %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+          <option value="none" {% if pool_id == 'none' %}selected{% endif %}>未分配资源池</option>
+        </select>
+      </div>
+      <div class="col">
+        <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>查询</button>
+        <a href="/machines" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</a>
+      </div>
+    </form>
+    <!-- 操作按钮 -->
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-outline-secondary" disabled title="二期开放：批量导入机器台账"><i class="bi bi-upload me-1"></i>批量导入</button>
+      <button class="btn btn-sm btn-outline-secondary" disabled title="二期开放：自动发现局域网机器"><i class="bi bi-radar me-1"></i>自动发现</button>
+      <a href="/machines/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增机器</a>
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    {% if machines %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>主机名称</th><th>IP 地址</th><th>CPU</th><th>内存</th><th>架构</th>
+            <th>环境类型</th><th>所属资源池</th><th>状态</th><th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in machines %}
+          <tr>
+            <td><a href="/machines/{{ m.id }}">{{ m.hostname }}</a></td>
+            <td>{{ m.ip }}</td>
+            <td>{{ m.cpu or "-" }}</td>
+            <td>{{ m.memory or "-" }}</td>
+            <td><span class="badge text-bg-light border">{{ m.arch }}</span></td>
+            <td><span class="badge text-bg-{{ 'info' if m.env_type == 'CUDA' else ('warning text-dark' if m.env_type == 'Ascend' else 'secondary') }}">{{ m.env_type }}</span></td>
+            <td>{{ m.pool.name if m.pool else "-" }}</td>
+            <td><span class="badge text-bg-{{ MACHINE_STATUS_CLASS[m.status] }}">{{ MACHINE_STATUS[m.status] }}</span></td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="/machines/{{ m.id }}/test-connection" class="d-inline">
+                <button class="btn btn-sm btn-outline-info" title="测试连接（TCP / SSH）"><i class="bi bi-plug"></i></button>
+              </form>
+              <a href="/machines/{{ m.id }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-info-circle me-1"></i>详情</a>
+              <a href="/machines/{{ m.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>编辑</a>
+              <form method="post" action="/machines/{{ m.id }}/delete" class="d-inline"
+                    data-confirm="确认删除机器 {{ m.hostname }}？该操作不可恢复。">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>删除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      没有符合条件的机器<br>
+      <a href="/machines/new" class="btn btn-sm btn-primary mt-2"><i class="bi bi-plus-lg me-1"></i>新增机器</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

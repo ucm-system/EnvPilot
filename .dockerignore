@@ -1,0 +1,9 @@
+# Docker 构建上下文排除项
+data/
+*.db
+__pycache__/
+*.pyc
+.git/
+.gitignore
+*.md
+!README.md

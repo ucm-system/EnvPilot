@@ -1,0 +1,88 @@
+# EnvPilot Kubernetes 部署清单
+# 组成：PVC（SQLite 持久化） + Deployment（1 副本） + Service（NodePort）
+# 部署：kubectl apply -f k8s.yaml
+# 注意：SQLite 为文件库，Deployment 固定 1 副本 + Recreate 策略，避免多副本写同一卷
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: envpilot-data-pvc
+  labels:
+    app: envpilot
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: envpilot
+  labels:
+    app: envpilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate        # SQLite 单文件库：新 Pod 启动前先停掉旧 Pod
+  selector:
+    matchLabels:
+      app: envpilot
+  template:
+    metadata:
+      labels:
+        app: envpilot
+    spec:
+      containers:
+        - name: envpilot
+          image: envpilot:latest        # 替换为实际镜像仓库地址，如 registry.example.com/envpilot:v1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: ENVPILOT_DB
+              value: /app/data/envpilot.db
+          volumeMounts:
+            - name: data
+              mountPath: /app/data      # SQLite 文件持久化挂载点
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: envpilot-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: envpilot
+  labels:
+    app: envpilot
+spec:
+  type: NodePort
+  selector:
+    app: envpilot
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      nodePort: 30800        # 访问入口：http://<任意节点IP>:30800

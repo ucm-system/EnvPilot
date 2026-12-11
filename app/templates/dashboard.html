@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}环境总览{% endblock %}
+
+{% block content %}
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <a class="stat-card" href="/machines">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-num text-primary">{{ total }}</div>
+          <div class="stat-label">机器总数</div>
+        </div>
+        <i class="bi bi-hdd-network stat-icon text-primary"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a class="stat-card" href="/machines?status=normal">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-num text-success">{{ normal }}</div>
+          <div class="stat-label">正常机器</div>
+        </div>
+        <i class="bi bi-check-circle stat-icon text-success"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a class="stat-card" href="/machines?status=abnormal">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-num text-danger">{{ abnormal }}</div>
+          <div class="stat-label">异常机器</div>
+        </div>
+        <i class="bi bi-x-circle stat-icon text-danger"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3 col-6">
+    <a class="stat-card" href="/pools">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-num text-info">{{ pool_count }}</div>
+          <div class="stat-label">资源池总数</div>
+        </div>
+        <i class="bi bi-collection stat-icon text-info"></i>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- 最近健康检查 -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-heart-pulse text-danger"></i> 最近健康检查</span>
+        <a href="/health" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-right-short me-1"></i>查看全部</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_checks %}
+        <table class="table table-hover mb-0">
+          <thead><tr><th>时间</th><th>机器</th><th>结果</th><th>异常原因</th></tr></thead>
+          <tbody>
+            {% for r in recent_checks %}
+            <tr>
+              <td class="text-muted small">{{ r.check_time | fmt_dt }}</td>
+              <td>
+                {% if r.machine %}<a href="/machines/{{ r.machine_id }}">{{ r.machine.hostname }}</a>
+                {% else %}<span class="text-muted">机器已删除</span>{% endif %}
+              </td>
+              <td><span class="badge text-bg-{{ CHECK_RESULT_CLASS[r.result] }}">{{ CHECK_RESULT_LABELS[r.result] }}</span></td>
+              <td class="text-muted small">{{ r.reason or "-" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">暂无巡检记录，去 <a href="/health">健康检查</a> 触发一次巡检</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 最近执行任务 -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-task text-primary"></i> 最近执行任务</span>
+        <a href="/tasks" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-right-short me-1"></i>查看全部</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_tasks %}
+        <table class="table table-hover mb-0">
+          <thead><tr><th>任务</th><th>类型</th><th>状态</th><th>创建时间</th></tr></thead>
+          <tbody>
+            {% for t in recent_tasks %}
+            <tr>
+              <td><a href="/tasks/{{ t.id }}">{{ t.name }}</a></td>
+              <td>{{ TASK_TYPE_LABELS[t.task_type] }}</td>
+              <td>
+                {% if t.status == 'running' %}
+                <span class="badge text-bg-primary"><span class="spinner-border spinner-border-sm me-1"></span>执行中</span>
+                {% else %}
+                <span class="badge text-bg-{{ TASK_STATUS_CLASS[t.status] }}">{{ TASK_STATUS[t.status] }}</span>
+                {% endif %}
+              </td>
+              <td class="text-muted small">{{ t.created_at | fmt_dt }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">暂无任务，去 <a href="/tasks/new">新建任务</a></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 异常机器清单 -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle text-danger"></i> 当前异常机器（{{ abnormal }} 台）</span>
+        <a href="/health" class="btn btn-sm btn-outline-danger"><i class="bi bi-tools me-1"></i>去巡检 / 修复</a>
+      </div>
+      <div class="card-body p-0">
+        {% if abnormal_machines %}
+        <table class="table table-hover mb-0">
+          <thead><tr><th>主机名称</th><th>IP</th><th>环境类型</th><th>所属资源池</th><th>状态</th><th class="text-end">操作</th></tr></thead>
+          <tbody>
+            {% for m in abnormal_machines %}
+            <tr>
+              <td><a href="/machines/{{ m.id }}">{{ m.hostname }}</a></td>
+              <td>{{ m.ip }}</td>
+              <td>{{ m.env_type }}</td>
+              <td>{{ m.pool.name if m.pool else "-" }}</td>
+              <td><span class="badge text-bg-danger">异常</span></td>
+              <td class="text-end">
+                <form method="post" action="/health/check/{{ m.id }}" class="d-inline">
+                  <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>重新巡检</button>
+                </form>
+                <form method="post" action="/health/repair/{{ m.id }}" class="d-inline"
+                      data-confirm="确认对 {{ m.hostname }} 创建故障修复任务？">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-tools me-1"></i>故障修复</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">所有机器状态正常（或尚未巡检），无异常机器</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}环境配置{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <form method="get" action="/configs" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="搜索配置名称">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>查询</button>
+      {% if q %}<a href="/configs" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</a>{% endif %}
+    </form>
+    <a href="/configs/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增配置</a>
+  </div>
+
+  <div class="card-body p-0">
+    {% if configs %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>配置名称</th><th>CUDA</th><th>Driver</th><th>CANN</th>
+            <th>Python</th><th>PyTorch</th><th>绑定对象</th><th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in configs %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.cuda_version or "-" }}</td>
+            <td>{{ c.driver_version or "-" }}</td>
+            <td>{{ c.cann_version or "-" }}</td>
+            <td>{{ c.python_version or "-" }}</td>
+            <td>{{ c.pytorch_version or "-" }}</td>
+            <td>
+              {% if c.target_type == 'machine' %}
+              <span class="badge text-bg-primary">机器</span>
+              {% elif c.target_type == 'pool' %}
+              <span class="badge text-bg-info">资源池</span>
+              {% else %}
+              <span class="badge text-bg-secondary">未绑定</span>
+              {% endif %}
+              <span class="text-muted small">{{ bindings[c.id] }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="/configs/{{ c.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>编辑</a>
+              <form method="post" action="/configs/{{ c.id }}/delete" class="d-inline"
+                    data-confirm="确认删除配置 {{ c.name }}？">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>删除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">暂无环境配置，点击右上角「新增配置」创建</div>
+    {% endif %}
+  </div>
+</div>
+<div class="text-muted small mt-2">说明：一期仅做配置信息存储与展示，不实现配置下发 / 同步。</div>
+{% endblock %}

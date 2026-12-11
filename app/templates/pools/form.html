@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑资源池' if pool else '新建资源池' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">{{ '编辑资源池：' + pool.name if pool else '新建资源池' }}</div>
+      <div class="card-body">
+        {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+        <form method="post"
+              action="{{ '/pools/' + pool.id|string + '/update' if pool else '/pools/create' }}">
+          <div class="mb-3">
+            <label class="form-label">资源池名称 <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required
+                   value="{{ pool.name if pool else '' }}" placeholder="如 CUDA 测试资源池">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">描述</label>
+            <textarea name="description" class="form-control" rows="3"
+                      placeholder="资源池用途说明">{{ pool.description if pool else '' }}</textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>保存</button>
+            <a href="/pools" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>取消</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

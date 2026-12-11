@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑机器' if machine else '新增机器' }}{% endblock %}
+
+{% set f = form if form is defined and form else machine %}
+{% set err = error if error is defined else '' %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">{{ '编辑机器：' + machine.hostname if machine else '新增机器' }}</div>
+      <div class="card-body">
+        {% if err %}<div class="alert alert-danger py-2">{{ err }}</div>{% endif %}
+        <form method="post"
+              action="{{ '/machines/' + machine.id|string + '/update' if machine else '/machines/create' }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">主机名称 <span class="text-danger">*</span></label>
+              <input type="text" name="hostname" class="form-control" required
+                     value="{{ f.hostname if f else '' }}" placeholder="如 gpu-node-01">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">IP 地址 <span class="text-danger">*</span></label>
+              <input type="text" name="ip" class="form-control" required
+                     value="{{ f.ip if f else '' }}" placeholder="如 192.168.10.11">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">CPU</label>
+              <input type="text" name="cpu" class="form-control"
+                     value="{{ f.cpu if f else '' }}" placeholder="如 16C / 鲲鹏920">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">内存</label>
+              <input type="text" name="memory" class="form-control"
+                     value="{{ f.memory if f else '' }}" placeholder="如 64G">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">架构</label>
+              <select name="arch" class="form-select">
+                <option value="x86_64" {% if f and f.arch == 'x86_64' %}selected{% endif %}>x86_64</option>
+                <option value="ARM64" {% if f and f.arch == 'ARM64' %}selected{% endif %}>ARM64</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">环境类型</label>
+              <select name="env_type" class="form-select">
+                <option value="CUDA" {% if f and f.env_type == 'CUDA' %}selected{% endif %}>CUDA</option>
+                <option value="Ascend" {% if f and f.env_type == 'Ascend' %}selected{% endif %}>Ascend</option>
+                <option value="通用" {% if f and f.env_type == '通用' %}selected{% endif %}>通用</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">操作系统</label>
+              <input type="text" name="os_info" class="form-control"
+                     value="{{ f.os_info if f else '' }}" placeholder="如 Ubuntu 22.04 LTS">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">硬件信息</label>
+              <input type="text" name="hardware_info" class="form-control"
+                     value="{{ f.hardware_info if f else '' }}" placeholder="如 NVIDIA T4 x2 / Atlas 300I Duo">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">所属资源池</label>
+              <select name="pool_id" class="form-select">
+                <option value="">不加入资源池</option>
+                {% for p in pools %}
+                <option value="{{ p.id }}"
+                        {% if f and f.pool_id and f.pool_id|string == p.id|string %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">SSH 端口</label>
+              <input type="number" name="ssh_port" class="form-control"
+                     value="{{ f.ssh_port if f and f.ssh_port else 22 }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">SSH 用户名</label>
+              <input type="text" name="ssh_username" class="form-control"
+                     value="{{ f.ssh_username if f else '' }}" placeholder="如 root">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">SSH 密码</label>
+              <input type="password" name="ssh_password" class="form-control"
+                     value="{{ f.ssh_password if f else '' }}" placeholder="用于真实巡检 / 采集">
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>保存</button>
+            <a href="/machines" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>取消</a>
+          </div>
+          {% if not machine %}
+          <div class="form-text mt-3 text-muted">
+            机器创建后默认状态为「未检测」，可在健康检查页面触发巡检更新状态。<br>
+            填写 SSH 用户名与密码后，健康检查 / 机器信息采集将通过 SSH 真实执行；留空则仅做 TCP 连通性真实检测，其余检查项为模拟。
+          </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

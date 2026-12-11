@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}任务管理{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <form method="get" action="/tasks" class="row row-cols-auto g-2 align-items-center flex-grow-1">
+      <div class="col">
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="搜索任务名称">
+      </div>
+      <div class="col">
+        <select name="task_type" class="form-select form-select-sm">
+          <option value="">全部类型</option>
+          {% for k, v in TASK_TYPE_LABELS.items() %}
+          <option value="{{ k }}" {% if task_type == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="task_kind" class="form-select form-select-sm">
+          <option value="">全部子类型</option>
+          {% for k, v in TASK_KIND_LABELS.items() %}
+          <option value="{{ k }}" {% if task_kind == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">全部状态</option>
+          {% for k, v in TASK_STATUS.items() %}
+          <option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>查询</button>
+        <a href="/tasks" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</a>
+      </div>
+    </form>
+    <a href="/tasks/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新建任务</a>
+  </div>
+
+  <div class="card-body p-0">
+    {% if tasks %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>ID</th><th>任务名称</th><th>类型 / 子类型</th><th>执行目标</th><th>状态</th>
+            <th>创建时间</th><th>结束时间</th><th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tasks %}
+          <tr>
+            <td class="text-muted">#{{ t.id }}</td>
+            <td><a href="/tasks/{{ t.id }}">{{ t.name }}</a></td>
+            <td class="small">
+              <span class="badge text-bg-light border">{{ TASK_TYPE_LABELS[t.task_type] }}</span>
+              {% if t.task_kind %}
+              <span class="badge text-bg-info">{{ TASK_KIND_LABELS.get(t.task_kind, t.task_kind) }}</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ t.target_label() }}</td>
+            <td>
+              {% if t.status == 'running' %}
+              <span class="badge text-bg-primary"><span class="spinner-border spinner-border-sm me-1"></span>执行中</span>
+              {% else %}
+              <span class="badge text-bg-{{ TASK_STATUS_CLASS[t.status] }}">{{ TASK_STATUS[t.status] }}</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ t.created_at | fmt_dt }}</td>
+            <td class="text-muted small">{{ t.finished_at | fmt_dt }}</td>
+            <td class="text-end text-nowrap">
+              {% if t.status == 'pending' %}
+              <form method="post" action="/tasks/{{ t.id }}/trigger" class="d-inline"
+                    data-confirm="确认触发执行任务「{{ t.name }}」？">
+                <button class="btn btn-sm btn-outline-primary"><i class="bi bi-play-fill me-1"></i>触发执行</button>
+              </form>
+              {% elif t.status == 'success' or t.status == 'failed' %}
+              <form method="post" action="/tasks/{{ t.id }}/trigger" class="d-inline"
+                    data-confirm="确认重新执行任务「{{ t.name }}」？历史日志将被清空。">
+                <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-clockwise me-1"></i>重新执行</button>
+              </form>
+              {% endif %}
+              <a href="/tasks/{{ t.id }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-card-text me-1"></i>详情</a>
+              <form method="post" action="/tasks/{{ t.id }}/delete" class="d-inline"
+                    data-confirm="确认删除任务「{{ t.name }}」？">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>删除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">暂无任务，点击右上角「新建任务」创建</div>
+    {% endif %}
+  </div>
+</div>
+<div class="text-muted small mt-2">
+  说明：环境初始化（网络 / 镜像源 / Docker / K8S）与环境搭建（驱动 / 流控）任务，会通过 SSH
+  把 <code>scripts/envpilot.sh</code> 推送到目标机执行对应子命令并实时回传日志，需目标机已配置 SSH 账号密码。
+</div>
+{% endblock %}

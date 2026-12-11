@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}环境总览{% endblock %} · EnvPilot</title>
+<link rel="stylesheet" href="/static/vendor/css/bootstrap.min.css">
+<link rel="stylesheet" href="/static/vendor/css/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="d-flex app-layout">
+
+  <!-- 左侧导航栏 -->
+  <aside class="sidebar d-flex flex-column flex-shrink-0">
+    <a class="brand" href="/"><i class="bi bi-hdd-stack brand-icon"></i>
+      <span>EnvPilot</span>
+    </a>
+    <div class="brand-sub">研发测试环境管理平台</div>
+    <nav class="nav flex-column flex-grow-1">
+      <a class="nav-link {% if active == 'dashboard' %}active{% endif %}" href="/">
+        <i class="bi bi-speedometer2"></i> 环境总览
+      </a>
+      <div class="nav-group-title">资源管理</div>
+      <a class="nav-link nav-sub {% if active == 'machines' %}active{% endif %}" href="/machines">
+        <i class="bi bi-hdd-network"></i> 机器列表
+      </a>
+      <a class="nav-link nav-sub {% if active == 'pools' %}active{% endif %}" href="/pools">
+        <i class="bi bi-collection"></i> 资源池
+      </a>
+      <a class="nav-link nav-sub {% if active == 'configs' %}active{% endif %}" href="/configs">
+        <i class="bi bi-sliders"></i> 环境配置
+      </a>
+      <a class="nav-link {% if active == 'health' %}active{% endif %}" href="/health">
+        <i class="bi bi-heart-pulse"></i> 健康检查
+      </a>
+      <a class="nav-link {% if active == 'tasks' %}active{% endif %}" href="/tasks">
+        <i class="bi bi-list-task"></i> 任务管理
+      </a>
+      <a class="nav-link {% if active == 'docs' %}active{% endif %}" href="/docs">
+        <i class="bi bi-journal-text"></i> 使用文档
+      </a>
+    </nav>
+    <div class="sidebar-footer">v1.0.0 · 一期（模拟数据）</div>
+  </aside>
+
+  <!-- 右侧区域：顶部标题栏 + 内容区 -->
+  <div class="main-area d-flex flex-column flex-grow-1">
+    <header class="topbar">
+      <h1 class="page-title mb-0">{% block page_title %}{{ self.title() }}{% endblock %}</h1>
+      <div class="topbar-right small text-muted">研发 / 测试环境统一纳管 · 巡检 · 任务</div>
+    </header>
+
+    <main class="content flex-grow-1">
+      {% set flash_msg = request.query_params.get('msg', '') %}
+      {% set flash_err = request.query_params.get('err', '') %}
+      {% if flash_msg %}<div class="alert alert-success alert-flash py-2 mb-3">{{ flash_msg }}</div>{% endif %}
+      {% if flash_err %}<div class="alert alert-danger alert-flash py-2 mb-3">{{ flash_err }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="/static/vendor/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/main.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

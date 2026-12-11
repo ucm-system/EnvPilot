@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}健康检查{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="text-muted small">
+    巡检基于 SSH 执行（机器需先配置 SSH 用户名与密码）<br>
+    检查项：SSH 连通性 / 内存 / 磁盘 / NPU-GPU 状态 / NPU-GPU 驱动版本 / 网卡驱动版本 / Docker 配置
+  </div>
+  <form method="post" action="/health/check-all"
+        data-confirm="确认对全部机器执行一次健康巡检？">
+    <button class="btn btn-primary"><i class="bi bi-activity me-1"></i> 一键巡检全部机器</button>
+  </form>
+</div>
+
+<!-- 机器健康状态 -->
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <form method="get" action="/health" class="row row-cols-auto g-2 align-items-center flex-grow-1">
+      <div class="col">
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="搜索主机名 / IP">
+      </div>
+      <div class="col">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">全部状态</option>
+          {% for k, v in MACHINE_STATUS.items() %}
+          <option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <button class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>筛选</button>
+        <a href="/health" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</a>
+      </div>
+    </form>
+    <div>
+      当前异常：<span class="badge text-bg-danger">{{ abnormal_count }}</span> 台
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    {% if machines %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>主机名称</th><th>IP</th><th>环境类型</th><th>SSH</th><th>状态</th>
+            <th>最近检查时间</th><th>最近结果 / 异常原因</th><th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in machines %}
+          {% set last = latest.get(m.id) %}
+          <tr>
+            <td><a href="/machines/{{ m.id }}">{{ m.hostname }}</a></td>
+            <td>{{ m.ip }}</td>
+            <td>{{ m.env_type }}</td>
+            <td>
+              {% if m.ssh_username %}
+              <span class="badge text-bg-success">已配置</span>
+              {% else %}
+              <span class="badge text-bg-secondary">未配置</span>
+              {% endif %}
+            </td>
+            <td><span class="badge text-bg-{{ MACHINE_STATUS_CLASS[m.status] }}">{{ MACHINE_STATUS[m.status] }}</span></td>
+            <td class="text-muted small">{{ last.check_time | fmt_dt if last else "-" }}</td>
+            <td class="small">
+              {% if last %}
+              {% if last.result == 'normal' %}
+              <span class="text-success">正常</span>
+              {% else %}
+              <span class="text-danger">{{ last.reason }}</span>
+              {% endif %}
+              {% else %}
+              <span class="text-muted">未检测</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              {% if m.ssh_username %}
+              <form method="post" action="/health/check/{{ m.id }}" class="d-inline">
+                <button class="btn btn-sm btn-outline-primary"><i class="bi bi-heart-pulse me-1"></i>巡检</button>
+              </form>
+              {% else %}
+              <button class="btn btn-sm btn-outline-secondary" disabled
+                      title="巡检基于 SSH 执行：请先在机器列表 → 编辑中配置 SSH 用户名与密码">
+                <i class="bi bi-heart-pulse me-1"></i>巡检
+              </button>
+              {% endif %}
+              {% if m.status == 'abnormal' %}
+              <form method="post" action="/health/repair/{{ m.id }}" class="d-inline"
+                    data-confirm="确认对 {{ m.hostname }} 创建故障修复任务？任务执行完成后可重新巡检确认。">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-tools me-1"></i>故障修复</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">暂无机器，请先在 <a href="/machines">机器列表</a> 新增机器</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 巡检记录 -->
+<div class="card">
+  <div class="card-header">最近巡检记录（20 条）</div>
+  <div class="card-body p-0">
+    {% if records %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>检查时间</th><th>机器</th><th>结果</th><th>异常原因</th><th>检查项明细</th></tr></thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td class="text-muted small text-nowrap">{{ r.check_time | fmt_dt }}</td>
+            <td>
+              {% if r.machine %}<a href="/machines/{{ r.machine_id }}">{{ r.machine.hostname }}</a>
+              {% else %}<span class="text-muted">机器已删除</span>{% endif %}
+            </td>
+            <td><span class="badge text-bg-{{ CHECK_RESULT_CLASS[r.result] }}">{{ CHECK_RESULT_LABELS[r.result] }}</span></td>
+            <td class="text-danger small">{{ r.reason or "-" }}</td>
+            <td class="small text-muted">
+              {% for item in r.detail | from_json %}
+              <span class="badge text-bg-{{ 'success' if item.status == 'normal' else 'danger' }} me-1">{{ item.item }}</span>
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">暂无巡检记录，点击上方「一键巡检全部机器」生成（一期模拟）</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

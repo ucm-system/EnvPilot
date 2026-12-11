@@ -1,0 +1,13 @@
+services:
+  envpilot:
+    build: .
+    image: envpilot:latest
+    container_name: envpilot
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # SQLite 数据持久化：容器重建不丢数据
+      - envpilot-data:/app/data
+volumes:
+  envpilot-data:

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}使用文档{% endblock %}
+
+{% block content %}
+{% if categories %}
+<div class="row g-3">
+  {% for category, files in categories.items() %}
+  <div class="col-lg-4 col-md-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-folder2-open text-primary"></i> {{ category }}（{{ files | length }}）
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for f in files %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <a href="/docs/{{ category }}/{{ f }}">{{ f[:-3] }}</a>
+            <i class="bi bi-file-earmark-text text-muted"></i>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body empty-state">
+  未找到文档。请将 Markdown 文件放置在项目 docs/&lt;分类&gt;/ 目录下，例如 docs/环境搭建指南/CUDA环境搭建.md
+</div></div>
+{% endif %}
+<div class="text-muted small mt-2">说明：文档来源于项目 docs/ 目录下的 Markdown 文件（只读展示，不支持在线编辑）。</div>
+{% endblock %}

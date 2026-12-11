@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}资源池详情{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">{{ pool.name }}</h5>
+  <div class="d-flex gap-2">
+    <a href="/tasks/new?pool_id={{ pool.id }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-plus-lg"></i> 对该资源池新建任务
+    </a>
+    <a href="/pools/{{ pool.id }}/edit" class="btn btn-sm btn-primary"><i class="bi bi-pencil me-1"></i>编辑</a>
+    <a href="/pools" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>返回列表</a>
+  </div>
+</div>
+
+<!-- 资源池健康概览 -->
+<div class="row g-3 mb-3">
+  {% set ok = pool.machines | selectattr('status', 'equalto', 'normal') | list | length %}
+  {% set bad = pool.machines | selectattr('status', 'equalto', 'abnormal') | list | length %}
+  {% set unk = pool.machines | length - ok - bad %}
+  <div class="col-md-4"><a class="stat-card" href="/health?status=normal"><div class="stat-num text-success">{{ ok }}</div><div class="stat-label">正常机器</div></a></div>
+  <div class="col-md-4"><a class="stat-card" href="/health?status=abnormal"><div class="stat-num text-danger">{{ bad }}</div><div class="stat-label">异常机器</div></a></div>
+  <div class="col-md-4"><a class="stat-card" href="/health?status=unknown"><div class="stat-num text-secondary">{{ unk }}</div><div class="stat-label">未检测</div></a></div>
+</div>
+
+<div class="row g-3">
+  <!-- 池内机器 -->
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">池内机器（{{ pool.machines | length }} 台）</div>
+      <div class="card-body p-0">
+        {% if pool.machines %}
+        <table class="table table-hover mb-0">
+          <thead><tr><th>主机名称</th><th>IP</th><th>架构</th><th>环境类型</th><th>状态</th><th class="text-end">操作</th></tr></thead>
+          <tbody>
+            {% for m in pool.machines %}
+            <tr>
+              <td><a href="/machines/{{ m.id }}">{{ m.hostname }}</a></td>
+              <td>{{ m.ip }}</td>
+              <td><span class="badge text-bg-light border">{{ m.arch }}</span></td>
+              <td>{{ m.env_type }}</td>
+              <td><span class="badge text-bg-{{ MACHINE_STATUS_CLASS[m.status] }}">{{ MACHINE_STATUS[m.status] }}</span></td>
+              <td class="text-end">
+                <form method="post" action="/pools/{{ pool.id }}/members/{{ m.id }}/remove" class="d-inline"
+                      data-confirm="确认将 {{ m.hostname }} 移出资源池 {{ pool.name }}？">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right me-1"></i>移出</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">资源池内暂无机器，从右侧「加入机器」选择机器加入</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 加入机器 -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">加入机器</div>
+      <div class="card-body">
+        {% if candidates %}
+        <form method="post" action="/pools/{{ pool.id }}/members">
+          <div class="mb-3">
+            <label class="form-label">选择机器</label>
+            <select name="machine_id" class="form-select" required>
+              <option value="">-- 请选择 --</option>
+              {% for m in candidates %}
+              <option value="{{ m.id }}">
+                {{ m.hostname }}（{{ m.ip }}）{% if m.pool %}[当前：{{ m.pool.name }}]{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right"></i> 加入资源池</button>
+          <div class="form-text text-muted mt-2">机器加入后即从原资源池移动到本池。</div>
+        </form>
+        {% else %}
+        <div class="empty-state">暂无可加入的机器，请先在机器列表新增</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 绑定配置 -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">绑定环境配置（{{ configs | length }}）</div>
+      <div class="card-body p-0">
+        {% if configs %}
+        <table class="table table-hover mb-0">
+          <thead><tr><th>配置名称</th><th>CUDA</th><th>Driver</th><th>CANN</th><th>Python</th><th>PyTorch</th><th>环境变量</th></tr></thead>
+          <tbody>
+            {% for c in configs %}
+            <tr>
+              <td>{{ c.name }}</td>
+              <td>{{ c.cuda_version or "-" }}</td>
+              <td>{{ c.driver_version or "-" }}</td>
+              <td>{{ c.cann_version or "-" }}</td>
+              <td>{{ c.python_version or "-" }}</td>
+              <td>{{ c.pytorch_version or "-" }}</td>
+              <td class="text-muted small">{{ (c.env_vars or '-') | truncate(40) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">该资源池未绑定环境配置，可在 <a href="/configs">环境配置</a> 页面绑定</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

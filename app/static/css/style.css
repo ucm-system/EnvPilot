@@ -1,0 +1,163 @@
+/* EnvPilot 自定义样式：白 + 浅灰 + 蓝色主色调，简洁 SaaS 后台风格 */
+
+body {
+  background: #f2f4f7;
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.app-layout { min-height: 100vh; }
+
+/* ---------- 左侧导航 ---------- */
+.sidebar {
+  width: 232px;
+  background: #ffffff;
+  border-right: 1px solid #e9ecef;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding-bottom: .5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 1.1rem 1.25rem .2rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #0d6efd;
+  text-decoration: none;
+}
+.brand-icon { font-size: 1.5rem; }
+
+.brand-sub {
+  padding: 0 1.4rem .8rem;
+  font-size: .72rem;
+  color: #98a2b3;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.sidebar .nav { padding: .6rem .75rem; }
+
+.sidebar .nav-link {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: #4b5563;
+  border-radius: 8px;
+  padding: .55rem .85rem;
+  margin: 2px 0;
+  font-size: .92rem;
+}
+.sidebar .nav-link:hover { background: #f1f3f5; color: #0d6efd; }
+.sidebar .nav-link.active { background: #0d6efd; color: #fff; }
+.sidebar .nav-link.nav-sub { padding-left: 2.1rem; font-size: .88rem; }
+
+.nav-group-title {
+  font-size: .72rem;
+  color: #98a2b3;
+  padding: .8rem .9rem .25rem;
+  letter-spacing: .05em;
+}
+
+.sidebar-footer {
+  padding: .8rem 1.25rem;
+  font-size: .72rem;
+  color: #b0b7c3;
+  border-top: 1px solid #f1f3f5;
+}
+
+/* ---------- 顶栏与内容 ---------- */
+.topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e9ecef;
+  padding: .85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.page-title { font-size: 1.15rem; font-weight: 600; color: #1f2937; }
+
+.content { padding: 1.4rem 1.5rem 2.5rem; max-width: 1400px; }
+
+/* ---------- 通用组件 ---------- */
+.card { border: 1px solid #e9ecef; border-radius: 12px; }
+.card-header { background: #fff; border-bottom: 1px solid #f1f3f5; font-weight: 600; }
+
+.table { background: #fff; border-color: #f1f3f5; }
+.table thead th { color: #6b7280; font-weight: 600; font-size: .82rem; white-space: nowrap; }
+.table td { font-size: .9rem; vertical-align: middle; }
+
+.stat-card {
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+  background: #fff;
+  padding: 1.1rem 1.25rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+  color: inherit;
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.stat-card:hover { box-shadow: 0 6px 18px rgba(13, 110, 253, .13); transform: translateY(-2px); }
+.stat-card .stat-num { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.stat-card .stat-label { font-size: .85rem; color: #6b7280; }
+.stat-card .stat-icon { font-size: 1.5rem; }
+
+.badge { font-weight: 500; }
+
+.btn-sm { border-radius: 7px; }
+.btn-primary { border-radius: 8px; }
+
+pre.log-view {
+  background: #1e1e28;
+  color: #d6e2ff;
+  padding: 1rem 1.1rem;
+  border-radius: 10px;
+  max-height: 430px;
+  overflow: auto;
+  font-size: .82rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.empty-state {
+  text-align: center;
+  color: #98a2b3;
+  padding: 2.6rem 0;
+  font-size: .92rem;
+}
+
+.alert-flash { border-radius: 9px; }
+
+/* 文档渲染 */
+.doc-content {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+  padding: 2rem 2.4rem;
+  line-height: 1.75;
+}
+.doc-content h1 { font-size: 1.5rem; padding-bottom: .4rem; border-bottom: 1px solid #eee; }
+.doc-content h2 { font-size: 1.25rem; margin-top: 1.6rem; }
+.doc-content pre { background: #f6f8fa; padding: .9rem; border-radius: 8px; }
+.doc-content table { max-width: 100%; }
+
+/* 文档页内目录：点击目录后标题不顶栏（顶栏约 58px 高） */
+.doc-content h2, .doc-content h3, .doc-content h4 { scroll-margin-top: 80px; }
+
+.doc-toc { max-height: calc(100vh - 220px); overflow-y: auto; }
+.doc-toc-link {
+  color: #4b5563;
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  overflow-wrap: anywhere;
+}
+.doc-toc-link:hover { color: #0d6efd; border-left-color: #0d6efd; }
+
+/* 表单 */
+.form-label { font-weight: 500; color: #374151; font-size: .88rem; }
+.form-control, .form-select { border-radius: 8px; font-size: .9rem; }

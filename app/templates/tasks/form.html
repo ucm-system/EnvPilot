@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}新建任务{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">新建任务</div>
+      <div class="card-body">
+        {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+        <form method="post" action="/tasks/create">
+          <div class="mb-3">
+            <label class="form-label">任务名称</label>
+            <input type="text" name="name" class="form-control" placeholder="留空将自动生成，如：Docker 安装 - gpu-node-01">
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">任务类型 <span class="text-danger">*</span></label>
+              <select name="task_type" id="sel-task-type" class="form-select" required>
+                {% for k, v in TASK_TYPE_LABELS.items() %}
+                <option value="{{ k }}">{{ v }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">执行子类型 <span class="text-danger" id="kind-required">*</span></label>
+              <select name="task_kind" id="sel-task-kind" class="form-select">
+                <option value="">默认</option>
+              </select>
+              <div class="form-text" id="kind-hint"></div>
+            </div>
+          </div>
+
+          <!-- 子类型说明卡片 -->
+          <div class="alert alert-info py-2 d-none" id="kind-desc">
+            <div class="small" id="kind-desc-text"></div>
+          </div>
+
+          <!-- 子类型参数 -->
+          <div class="d-none" id="kind-params">
+            <div class="card bg-light border-0 mb-3">
+              <div class="card-body">
+                <div class="fw-semibold mb-2">执行参数</div>
+                <div id="kind-params-body"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card bg-light border-0 mb-3">
+            <div class="card-body">
+              <label class="form-label">执行目标 <span class="text-danger">*</span></label>
+              <div class="d-flex gap-3 mb-2" id="target-type">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="target_type" id="gt-machine"
+                         value="machine" checked>
+                  <label class="form-check-label" for="gt-machine">单台机器</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="target_type" id="gt-pool" value="pool">
+                  <label class="form-check-label" for="gt-pool">整个资源池</label>
+                </div>
+              </div>
+              <select name="machine_id" id="sel-machine" class="form-select mb-2">
+                <option value="">-- 选择目标机器 --</option>
+                {% for m in machines %}
+                <option value="{{ m.id }}" {% if pre_machine_id == m.id %}selected{% endif %}>
+                  {{ m.hostname }}（{{ m.ip }}）· {{ m.arch }} · {{ m.env_type }}
+                </option>
+                {% endfor %}
+              </select>
+              <select name="pool_id" id="sel-pool" class="form-select d-none">
+                <option value="">-- 选择目标资源池 --</option>
+                {% for p in pools %}
+                <option value="{{ p.id }}" {% if pre_pool_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text text-muted mt-2" id="target-hint">
+                环境搭建 / 初始化类任务会通过 SSH 推送到目标机真实执行，需要目标机已配置 SSH 账号密码。
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>创建任务</button>
+            <a href="/tasks" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>取消</a>
+          </div>
+          <div class="form-text text-muted mt-3">任务创建后为「等待执行」状态，需在任务列表 / 详情页点击「触发执行」。</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ===== 子类型定义（由后端注入） =====
+  var KINDS_BY_TYPE = {{ kinds_by_type | tojson }};
+  var KIND_META = {};
+  Object.keys(KINDS_BY_TYPE).forEach(function (t) {
+    KINDS_BY_TYPE[t].forEach(function (k) { KIND_META[k.key] = k; });
+  });
+
+  var selType = document.getElementById("sel-task-type");
+  var selKind = document.getElementById("sel-task-kind");
+  var kindDesc = document.getElementById("kind-desc");
+  var kindDescText = document.getElementById("kind-desc-text");
+  var kindParams = document.getElementById("kind-params");
+  var paramsBody = document.getElementById("kind-params-body");
+  var kindRequired = document.getElementById("kind-required");
+
+  // 刷新子类型下拉框
+  function refreshKinds() {
+    var t = selType.value;
+    var kinds = KINDS_BY_TYPE[t] || [];
+    selKind.innerHTML = "";
+    if (!kinds.length) {
+      // 该类型没有可选子类型（机器信息采集 / 健康检查）：显示默认项，无需选择
+      selKind.innerHTML = '<option value="">默认</option>';
+      selKind.disabled = true;
+      selKind.value = "";
+      kindRequired.classList.add("d-none");
+      kindDesc.classList.add("d-none");
+      kindParams.classList.add("d-none");
+      return;
+    }
+    selKind.disabled = false;
+    kindRequired.classList.remove("d-none");
+    selKind.innerHTML = '<option value="">-- 请选择执行子类型 --</option>';
+    kinds.forEach(function (k) {
+      var opt = document.createElement("option");
+      opt.value = k.key;
+      opt.textContent = k.label + "（" + k.short + "）";
+      selKind.appendChild(opt);
+    });
+    refreshKindDetail();
+  }
+
+  // 刷新子类型说明与参数
+  function refreshKindDetail() {
+    var k = KIND_META[selKind.value];
+    if (!k) {
+      kindDesc.classList.add("d-none");
+      kindParams.classList.add("d-none");
+      return;
+    }
+    kindDescText.innerHTML = "<strong>" + k.label + "</strong>：" + k.description +
+      (k.note ? '<div class="mt-1 text-muted">提示：' + k.note + "</div>" : "");
+    kindDesc.classList.remove("d-none");
+
+    // 渲染参数控件
+    paramsBody.innerHTML = "";
+    var hasParams = k.params && k.params.length;
+    if (!hasParams) {
+      kindParams.classList.add("d-none");
+      return;
+    }
+    k.params.forEach(function (p) {
+      var wrap = document.createElement("div");
+      wrap.className = "mb-2";
+      var label = document.createElement("label");
+      label.className = "form-label small mb-1";
+      label.textContent = p.label;
+      wrap.appendChild(label);
+      if (p.type === "select") {
+        var sel = document.createElement("select");
+        sel.className = "form-select form-select-sm";
+        sel.name = p.name;
+        (p.options || []).forEach(function (o) {
+          var opt = document.createElement("option");
+          opt.value = o[0];
+          opt.textContent = o[1];
+          if (o[0] === p.default) { opt.selected = true; }
+          sel.appendChild(opt);
+        });
+        wrap.appendChild(sel);
+      } else {
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "form-control form-control-sm";
+        inp.name = p.name;
+        inp.value = p.default || "";
+        if (p.placeholder) { inp.placeholder = p.placeholder; }
+        wrap.appendChild(inp);
+      }
+      paramsBody.appendChild(wrap);
+    });
+    kindParams.classList.remove("d-none");
+  }
+
+  selType.addEventListener("change", refreshKinds);
+  selKind.addEventListener("change", refreshKindDetail);
+
+  // 初始状态
+  var PRE_TYPE = {{ (pre_task_type or '') | tojson }};
+  var PRE_KIND = {{ (pre_kind or '') | tojson }};
+  if (PRE_TYPE) { selType.value = PRE_TYPE; }
+  refreshKinds();
+  if (PRE_KIND) { selKind.value = PRE_KIND; refreshKindDetail(); }
+
+  // ===== 目标类型切换 =====
+  var rMachine = document.getElementById("gt-machine");
+  var rPool = document.getElementById("gt-pool");
+  var selMachine = document.getElementById("sel-machine");
+  var selPool = document.getElementById("sel-pool");
+  function syncTarget() {
+    selMachine.classList.toggle("d-none", !rMachine.checked);
+    selPool.classList.toggle("d-none", !rPool.checked);
+    if (rMachine.checked) { selPool.value = ""; }
+    if (rPool.checked) { selMachine.value = ""; }
+  }
+  [rMachine, rPool].forEach(function (r) { r.addEventListener("change", syncTarget); });
+  syncTarget();
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ filename[:-3] }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="/docs">使用文档</a></li>
+    <li class="breadcrumb-item"><a href="/docs">{{ category }}</a></li>
+    <li class="breadcrumb-item active">{{ filename[:-3] }}</li>
+  </ol>
+</nav>
+
+<div class="row g-3">
+  <div class="col-lg-9">
+    <div class="doc-content markdown-body">
+      {{ doc_html | safe }}
+    </div>
+  </div>
+  <div class="col-lg-3">
+    {% if toc %}
+    <div class="card mb-3">
+      <div class="card-header">本文目录</div>
+      <div class="card-body p-2 doc-toc">
+        {% for item in toc recursive %}
+        <a class="doc-toc-link d-block small py-1 ps-{{ (item.level - 2) * 2 + 2 }}"
+           href="#{{ item.id }}">{{ item.name }}</a>
+        {% if item.children %}<div class="mb-1">{{ loop(item.children) }}</div>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header">文档分类</div>
+      <div class="card-body p-2">
+        {% for cat, files in categories.items() %}
+        <div class="mb-2">
+          <div class="text-muted small mb-1">{{ cat }}</div>
+          {% for f in files %}
+          <a class="d-block small ps-2 py-1 {% if cat == category and f == filename %}fw-bold text-primary{% else %}text-body{% endif %}"
+             href="/docs/{{ cat }}/{{ f }}">{{ f[:-3] }}</a>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

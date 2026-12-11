@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}资源池{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <form method="get" action="/pools" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="搜索资源池名称">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>查询</button>
+      {% if q %}<a href="/pools" class="btn btn-sm btn-outline-secondary">重置</a>{% endif %}
+    </form>
+    <a href="/pools/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新建资源池</a>
+  </div>
+
+  <div class="card-body p-0">
+    {% if pools %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>资源池名称</th><th>描述</th><th>机器数量</th>
+            <th>健康状态</th><th>创建时间</th><th class="text-end">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pools %}
+          {% set ok = p.machines | selectattr('status', 'equalto', 'normal') | list | length %}
+          {% set bad = p.machines | selectattr('status', 'equalto', 'abnormal') | list | length %}
+          {% set unk = p.machines | length - ok - bad %}
+          <tr>
+            <td><a href="/pools/{{ p.id }}">{{ p.name }}</a></td>
+            <td class="text-muted small">{{ p.description or "-" }}</td>
+            <td>{{ p.machines | length }} 台</td>
+            <td class="text-nowrap">
+              <span class="badge text-bg-success">正常 {{ ok }}</span>
+              <span class="badge text-bg-danger">异常 {{ bad }}</span>
+              <span class="badge text-bg-secondary">未检测 {{ unk }}</span>
+            </td>
+            <td class="text-muted small">{{ p.created_at | fmt_dt }}</td>
+            <td class="text-end text-nowrap">
+              <a href="/pools/{{ p.id }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-info-circle me-1"></i>详情</a>
+              <a href="/pools/{{ p.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>编辑</a>
+              <form method="post" action="/pools/{{ p.id }}/delete" class="d-inline"
+                    data-confirm="确认删除资源池 {{ p.name }}？池内机器将移出但不删除。">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>删除</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">暂无资源池，点击右上角「新建资源池」创建</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

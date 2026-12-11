@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}任务详情{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">
+    #{{ task.id }} {{ task.name }}
+    <span id="status-badge" class="badge text-bg-{{ TASK_STATUS_CLASS[task.status] }} ms-1">
+      {% if task.status == 'running' %}<span class="spinner-border spinner-border-sm me-1"></span>{{ TASK_STATUS[task.status] }}
+      {% else %}{{ TASK_STATUS[task.status] }}{% endif %}
+    </span>
+  </h5>
+  <div class="d-flex gap-2">
+    {% if task.status == 'pending' %}
+    <form method="post" action="/tasks/{{ task.id }}/trigger" class="d-inline"
+          data-confirm="确认触发执行该任务？">
+      <button class="btn btn-sm btn-primary"><i class="bi bi-play-fill"></i> 触发执行</button>
+    </form>
+    {% elif task.status == 'success' or task.status == 'failed' %}
+    <form method="post" action="/tasks/{{ task.id }}/trigger" class="d-inline"
+          data-confirm="确认重新执行该任务？历史日志将被清空。">
+      <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-clockwise"></i> 重新执行</button>
+    </form>
+    {% endif %}
+    <a href="/tasks" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>返回列表</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">任务信息</div>
+      <div class="card-body">
+        <table class="table table-borderless mb-0">
+          <tbody>
+            <tr><td class="text-muted" style="width:110px">任务类型</td><td>{{ TASK_TYPE_LABELS[task.task_type] }}</td></tr>
+            {% if kind %}
+            <tr><td class="text-muted">执行子类型</td><td><span class="badge text-bg-info">{{ kind.label }}</span></td></tr>
+            {% endif %}
+            <tr><td class="text-muted">执行目标</td><td>{{ task.target_label() }}</td></tr>
+            <tr><td class="text-muted">创建时间</td><td class="small text-muted">{{ task.created_at | fmt_dt }}</td></tr>
+            <tr><td class="text-muted">开始时间</td><td class="small text-muted" id="started-at">{{ task.started_at | fmt_dt }}</td></tr>
+            <tr><td class="text-muted">结束时间</td><td class="small text-muted" id="finished-at">{{ task.finished_at | fmt_dt }}</td></tr>
+          </tbody>
+        </table>
+        {% if kind %}
+        <div class="border-top pt-2 mt-1">
+          <div class="text-muted small mb-1">功能说明</div>
+          <div class="small">{{ kind.description }}</div>
+          {% if kind.note %}<div class="small text-muted mt-1">提示：{{ kind.note }}</div>{% endif %}
+          {% set pd = task.param_dict() %}
+          {% if pd %}
+          <div class="text-muted small mt-2 mb-1">执行参数</div>
+          <div class="small font-monospace">
+            {% for k, v in pd.items() %}<div>{{ k }} = {{ v }}</div>{% endfor %}
+          </div>
+          {% endif %}
+          {% if kind.command %}
+          <div class="text-muted small mt-2 mb-1">执行命令</div>
+          <div class="small font-monospace">bash scripts/envpilot.sh {{ kind.command }} --arch &lt;x86|arm&gt;</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>执行日志</span>
+        <span class="text-muted small" id="log-status">
+          {% if task.status == 'running' %}日志实时刷新中 ...{% endif %}
+        </span>
+      </div>
+      <div class="card-body p-3">
+        <pre class="log-view" id="log-view">{{ task.log or '暂无日志，任务尚未执行。' }}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 任务执行中轮询最新状态与日志（模拟执行约 5~10 秒完成）
+  var taskId = {{ task.id }};
+  var initStatus = "{{ task.status }}";
+  var statusText = {{ TASK_STATUS | tojson }};
+  var statusClass = {{ TASK_STATUS_CLASS | tojson }};
+
+  function renderBadge(status) {
+    var badge = document.getElementById("status-badge");
+    var html;
+    if (status === "running") {
+      html = '<span class="spinner-border spinner-border-sm me-1"></span>' + statusText[status];
+    } else {
+      html = statusText[status];
+    }
+    badge.className = "badge text-bg-" + statusClass[status] + " ms-1";
+    badge.innerHTML = html;
+  }
+
+  function poll() {
+    fetch("/tasks/" + taskId + "/status")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) return;
+        renderBadge(d.status);
+        var view = document.getElementById("log-view");
+        view.textContent = d.log || "暂无日志";
+        view.scrollTop = view.scrollHeight;
+        if (d.status === "pending" || d.status === "running") {
+          document.getElementById("log-status").textContent = "日志实时刷新中 ...";
+          setTimeout(poll, 1500);
+        } else {
+          document.getElementById("log-status").textContent = "任务已结束";
+          document.getElementById("started-at").textContent = d.started_at || "-";
+          document.getElementById("finished-at").textContent = d.finished_at || "-";
+          setTimeout(function () { location.reload(); }, 1200);
+        }
+      })
+      .catch(function () { setTimeout(poll, 3000); });
+  }
+
+  if (initStatus === "pending" || initStatus === "running") { poll(); }
+</script>
+{% endblock %}

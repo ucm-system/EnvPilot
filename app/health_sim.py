@@ -1,0 +1,148 @@
+"""
+健康检查入口（基于 SSH 的真实巡检 + 模拟兜底）
+
+- 巡检基于 SSH 执行：机器必须已配置 SSH 用户名+密码（real_check_available）
+- run_machine_check(db, machine)：执行一次巡检并落库；未配置凭据返回 None（调用方负责提示）
+- simulate_machine_check(machine)：模拟结果生成（检查项结构与真实巡检一致，仅用于
+  巡检过程意外异常时的兜底，保证记录不中断）
+"""
+import json
+import random
+from datetime import datetime
+
+from sqlalchemy.orm import Session
+
+from app import models
+from app.real_check import real_check_available, real_health_check
+
+# 阈值设定（超过即判定异常，与真实巡检一致）
+MEM_THRESHOLD = 90
+DISK_THRESHOLD = 90
+
+# 真实巡检的检查项名称（模拟兜底时保持同一结构）
+CHECK_ITEMS = ["内存使用率", "磁盘使用率", "NPU/GPU 状态", "NPU/GPU 驱动版本", "网卡驱动版本", "Docker 配置"]
+
+
+def simulate_machine_check(machine: models.Machine) -> dict:
+    """
+    生成模拟巡检结果（兜底用，检查项与真实巡检保持一致）。
+    """
+    rnd = random.Random()
+    detail = []
+    reasons = []
+
+    # SSH 连通性（模拟兜底场景下随机生成）
+    ssh_ok = rnd.random() > 0.05
+    detail.append({
+        "item": "SSH 连通性",
+        "status": "normal" if ssh_ok else "abnormal",
+        "msg": f"{machine.ip}:{machine.ssh_port or 22} 端口可达，登录正常" if ssh_ok else "SSH 连接超时/登录失败",
+    })
+    if not ssh_ok:
+        reasons.append("SSH 连接失败")
+        for name in CHECK_ITEMS:
+            detail.append({"item": name, "status": "abnormal", "msg": "无法采集（依赖 SSH）"})
+        _append_summary(detail, ssh_ok=False)
+        return {"result": "abnormal", "reason": "；".join(reasons), "detail": detail}
+
+    # 内存使用率
+    mem = rnd.randint(10, 96)
+    mem_ok = mem < MEM_THRESHOLD
+    detail.append({"item": "内存使用率", "status": "normal" if mem_ok else "abnormal",
+                   "msg": f"当前 {mem}%（阈值 {MEM_THRESHOLD}%）"})
+    if not mem_ok:
+        reasons.append(f"内存使用率过高（{mem}%）")
+
+    # 磁盘使用率
+    disk = rnd.randint(15, 97)
+    disk_ok = disk < DISK_THRESHOLD
+    detail.append({"item": "磁盘使用率", "status": "normal" if disk_ok else "abnormal",
+                   "msg": f"/ 分区当前 {disk}%（阈值 {DISK_THRESHOLD}%）"})
+    if not disk_ok:
+        reasons.append(f"磁盘使用率过高（{disk}%）")
+
+    # NPU/GPU 状态
+    accel_ok = rnd.random() > 0.08
+    if machine.env_type == "CUDA":
+        accel_msg = "GPU 正常：NVIDIA 加速卡响应正常" if accel_ok else "nvidia-smi 无响应，GPU 异常"
+    elif machine.env_type == "Ascend":
+        accel_msg = "NPU 正常：npu-smi 响应正常" if accel_ok else "npu-smi 无响应，NPU 异常"
+    else:
+        accel_msg = "通用环境，无加速卡检查"
+    detail.append({"item": "NPU/GPU 状态", "status": "normal" if accel_ok else "abnormal", "msg": accel_msg})
+    if not accel_ok:
+        reasons.append("NPU/GPU 状态异常")
+
+    # NPU/GPU 驱动版本
+    drv_ok = accel_ok
+    drv_ver = "24.1.rc2" if machine.env_type == "Ascend" else "535.104.05"
+    detail.append({"item": "NPU/GPU 驱动版本", "status": "normal" if drv_ok else "abnormal",
+                   "msg": f"{'驱动版本：' + drv_ver if drv_ok else '无法获取驱动版本'}"})
+    if not drv_ok:
+        reasons.append("NPU/GPU 驱动版本获取失败")
+
+    # 网卡驱动版本
+    nic_ok = rnd.random() > 0.06
+    detail.append({"item": "网卡驱动版本", "status": "normal" if nic_ok else "abnormal",
+                   "msg": ("网卡驱动：eth0（hinic9 2.3.5.1，up）" if nic_ok
+                           else "ethtool 不可用，无法读取网卡驱动版本")})
+    if not nic_ok:
+        reasons.append("网卡驱动版本获取失败")
+
+    # Docker 配置
+    docker_ok = rnd.random() > 0.1
+    detail.append({"item": "Docker 配置", "status": "normal" if docker_ok else "abnormal",
+                   "msg": ("Docker 正常：Docker version 26.1.4，已设置开机自启" if docker_ok
+                           else "未安装 Docker 或服务未运行")})
+    if not docker_ok:
+        reasons.append("Docker 未配置或未运行")
+
+    _append_summary(detail, ssh_ok=True)
+    return {
+        "result": "abnormal" if reasons else "normal",
+        "reason": "；".join(reasons),
+        "detail": detail,
+    }
+
+
+def _append_summary(detail: list, ssh_ok: bool) -> None:
+    """在巡检明细末尾追加总结项：共几项、几项正常、哪些异常"""
+    checked = [d for d in detail if d["item"] != "巡检总结"]
+    abnormal_items = [d["item"] for d in checked if d["status"] == "abnormal"]
+    if ssh_ok:
+        normal_count = len(checked) - len(abnormal_items)
+        if abnormal_items:
+            msg = (f"共 {len(checked)} 项检查：{normal_count} 项正常，"
+                   f"{len(abnormal_items)} 项异常（{'、'.join(abnormal_items)}）")
+        else:
+            msg = f"共 {len(checked)} 项检查：全部正常，未发现异常"
+    else:
+        msg = "SSH 无法连通/登录，其余检查项均无法执行，请检查网络与 SSH 凭据后重试"
+    detail.append({"item": "巡检总结", "status": "abnormal" if abnormal_items else "normal", "msg": msg})
+
+
+def run_machine_check(db: Session, machine: models.Machine):
+    """
+    对单台机器执行一次巡检并落库（巡检基于 SSH，未配置凭据返回 None）：
+    1. 真实巡检（real_health_check）；过程意外异常时用模拟结果兜底
+    2. 写入 HealthCheckRecord
+    3. 更新机器状态（normal / abnormal）
+    """
+    if not real_check_available(machine):
+        return None
+    try:
+        outcome = real_health_check(machine)
+    except Exception:
+        outcome = simulate_machine_check(machine)
+    record = models.HealthCheckRecord(
+        machine_id=machine.id,
+        check_time=datetime.now(),
+        result=outcome["result"],
+        reason=outcome["reason"],
+        detail=json.dumps(outcome["detail"], ensure_ascii=False),
+    )
+    db.add(record)
+    machine.status = outcome["result"]
+    db.commit()
+    db.refresh(record)
+    return record

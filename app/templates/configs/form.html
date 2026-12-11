@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑配置' if config else '新增配置' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">{{ '编辑配置：' + config.name if config else '新增配置' }}</div>
+      <div class="card-body">
+        {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+        <form method="post"
+              action="{{ '/configs/' + config.id|string + '/update' if config else '/configs/create' }}">
+          <div class="mb-3">
+            <label class="form-label">配置名称 <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required
+                   value="{{ config.name if config else '' }}" placeholder="如 CUDA 12.1 标准测试环境">
+          </div>
+          <div class="row g-3 mb-1">
+            <div class="col-md-4">
+              <label class="form-label">CUDA 版本</label>
+              <input type="text" name="cuda_version" class="form-control"
+                     value="{{ config.cuda_version if config else '' }}" placeholder="如 12.1">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Driver 版本</label>
+              <input type="text" name="driver_version" class="form-control"
+                     value="{{ config.driver_version if config else '' }}" placeholder="如 535.104.05">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">CANN 版本（Ascend）</label>
+              <input type="text" name="cann_version" class="form-control"
+                     value="{{ config.cann_version if config else '' }}" placeholder="如 8.0.RC2">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Python 版本</label>
+              <input type="text" name="python_version" class="form-control"
+                     value="{{ config.python_version if config else '' }}" placeholder="如 3.10">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">PyTorch 版本</label>
+              <input type="text" name="pytorch_version" class="form-control"
+                     value="{{ config.pytorch_version if config else '' }}" placeholder="如 2.3.0+cu121">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">环境变量</label>
+            <textarea name="env_vars" class="form-control font-monospace" rows="4"
+                      placeholder="每行一个，如：export CUDA_VISIBLE_DEVICES=0,1">{{ config.env_vars if config else '' }}</textarea>
+          </div>
+
+          <!-- 绑定对象 -->
+          <div class="card bg-light border-0 mb-3">
+            <div class="card-body">
+              <label class="form-label">绑定对象（可选）</label>
+              <div class="d-flex gap-3 mb-2" id="bind-type">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="target_type" id="tt-none" value=""
+                         {% if not config or not config.target_type %}checked{% endif %}>
+                  <label class="form-check-label" for="tt-none">不绑定</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="target_type" id="tt-machine" value="machine"
+                         {% if config and config.target_type == 'machine' %}checked{% endif %}>
+                  <label class="form-check-label" for="tt-machine">绑定到机器</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="target_type" id="tt-pool" value="pool"
+                         {% if config and config.target_type == 'pool' %}checked{% endif %}>
+                  <label class="form-check-label" for="tt-pool">绑定到资源池</label>
+                </div>
+              </div>
+              <select name="machine_id" id="sel-machine" class="form-select mb-2 d-none">
+                <option value="">-- 选择机器 --</option>
+                {% for m in machines %}
+                <option value="{{ m.id }}"
+                        {% if config and config.machine_id == m.id %}selected{% endif %}>{{ m.hostname }}（{{ m.ip }}）</option>
+                {% endfor %}
+              </select>
+              <select name="pool_id" id="sel-pool" class="form-select d-none">
+                <option value="">-- 选择资源池 --</option>
+                {% for p in pools %}
+                <option value="{{ p.id }}"
+                        {% if config and config.pool_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>保存</button>
+            <a href="/configs" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>取消</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 按绑定类型切换显示机器 / 资源池下拉框
+  var rMachine = document.getElementById("tt-machine");
+  var rPool = document.getElementById("tt-pool");
+  var rNone = document.getElementById("tt-none");
+  var selMachine = document.getElementById("sel-machine");
+  var selPool = document.getElementById("sel-pool");
+  function sync() {
+    selMachine.classList.toggle("d-none", !rMachine.checked);
+    selPool.classList.toggle("d-none", !rPool.checked);
+    if (rMachine.checked) { selPool.value = ""; }
+    if (rPool.checked) { selMachine.value = ""; }
+    if (rNone.checked) { selMachine.value = ""; selPool.value = ""; }
+  }
+  [rMachine, rPool, rNone].forEach(function (r) { r.addEventListener("change", sync); });
+  sync();
+</script>
+{% endblock %}
