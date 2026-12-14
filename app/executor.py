@@ -345,6 +345,7 @@ def _run_script_kind(db: Session, task: models.Task) -> bool:
                     arch=tk.normalize_arch(machine.arch),
                     extra_args=tk.build_script_args(kind_key, _task_params(task)),
                     on_log=_log,
+                    sudo=(machine.ssh_username or "").strip() != "root",
                 )
         except Exception as exc:
             _append_log(db, task, f"{prefix} 执行异常：{exc}")

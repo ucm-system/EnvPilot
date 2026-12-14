@@ -182,6 +182,7 @@ def run_script_on_machine(
         inner = " ".join(cmd_parts)
 
         if sudo:
+            log("[EnvPilot] 登录用户非 root，通过 sudo 执行（需目标机已配置 NOPASSWD）")
             remote_cmd = f"sudo -n bash -c {shlex.quote(inner)}"
         else:
             remote_cmd = inner
@@ -228,6 +229,8 @@ def run_builtin_diagnose(machine, on_log: Optional[LogFn] = None,
     log = on_log or (lambda _l: None)
     client = _ssh_client(machine)
     problems: List[str] = []
+    # 非 root 登录时，服务重启等修复动作走 sudo（目标机需已配置 NOPASSWD）
+    sudo_prefix = "" if (machine.ssh_username or "").strip() == "root" else "sudo -n "
 
     def run(cmd: str) -> Tuple[int, str]:
         try:
@@ -281,7 +284,7 @@ def run_builtin_diagnose(machine, on_log: Optional[LogFn] = None,
             if st != "active":
                 problems.append("Docker 服务未运行")
                 log("[4/8] 尝试启动 Docker 服务...")
-                run("systemctl restart docker")
+                run(sudo_prefix + "systemctl restart docker")
                 rc3, st3 = run("systemctl is-active docker")
                 log(f"[4/8] 重启后状态：{st3 or '未知'}")
                 if st3 == "active":
@@ -297,7 +300,7 @@ def run_builtin_diagnose(machine, on_log: Optional[LogFn] = None,
             log(f"[5/8] containerd 服务状态：{st or '未知'}")
             if st != "active":
                 problems.append("containerd 服务未运行")
-                run("systemctl restart containerd")
+                run(sudo_prefix + "systemctl restart containerd")
                 rc3, st3 = run("systemctl is-active containerd")
                 log(f"[5/8] 重启后状态：{st3 or '未知'}")
                 if st3 == "active":
