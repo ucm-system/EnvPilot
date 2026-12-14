@@ -117,6 +117,7 @@ def quick_repair(machine_id: int, request: Request, db: Session = Depends(get_db
     task = models.Task(
         name=f"故障修复 - {machine.hostname}",
         task_type="repair",
+        task_kind="repair_check",
         target_type="machine",
         machine_id=machine.id,
         status="pending",

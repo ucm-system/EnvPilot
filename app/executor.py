@@ -5,7 +5,7 @@
 - 机器信息采集 / 健康检查任务：
   * 目标机器已配置 SSH 用户名+密码 -> 真实执行（paramiko 采集，结果回写台账/巡检记录）
   * 未配置凭据或 SSH 失败 -> 模拟执行（日志中明确标注），与一期行为一致
-- 环境搭建 / 环境初始化 / 故障修复：一期仍为模拟执行（二期接入真实运维脚本）
+- 环境搭建 / 环境初始化 / 故障修复：按执行子类型远程执行真实运维脚本（内置修复为通用排查+服务重启）
 
 工作方式：
 1. 任务创建后状态为 pending（等待执行）
@@ -129,8 +129,12 @@ def _run_task(task_id: int) -> None:
                 task.status = "success"
                 task.finished_at = datetime.now()
                 _append_log(db, task, "任务执行成功（真实 SSH 采集）")
-        elif task.task_type in ("init", "setup", "repair") and task.task_kind:
-            # 环境初始化 / 环境搭建 / 故障修复：带执行子类型时走真实脚本远程执行
+        elif task.task_type in ("init", "setup", "repair"):
+            # 环境初始化 / 环境搭建 / 故障修复：走真实脚本远程执行
+            if not task.task_kind and task.task_type == "repair":
+                # 兼容未带子类型的修复任务（如巡检页一键修复）：默认通用排查修复
+                task.task_kind = "repair_check"
+                db.commit()
             ok = _run_script_kind(db, task)
             task.status = "success" if ok else "failed"
             task.finished_at = datetime.now()
