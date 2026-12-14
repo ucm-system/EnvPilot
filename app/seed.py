@@ -2,7 +2,7 @@
 模拟数据初始化：仅在数据库为空（首次启动）时写入示例数据，保证页面开箱即用。
 
 包含：3 个资源池、8 台机器（覆盖 CUDA / Ascend / 通用、x86_64 / ARM64、各状态）、
-3 份环境配置、若干历史巡检记录、若干历史任务（含成功 / 失败示例）。
+若干历史巡检记录、若干历史任务（含成功 / 失败示例）。
 """
 from datetime import datetime, timedelta
 
@@ -55,24 +55,6 @@ def seed_if_empty() -> None:
                             hardware_info="无加速卡", status="unknown", pool_id=None)
         db.add_all([m1, m2, m3, m4, m5, m6, m7, m8])
         db.flush()
-
-        # ---------------- 环境配置 ----------------
-        cfg1 = models.EnvConfig(
-            name="CUDA 12.1 标准测试环境", cuda_version="12.1", driver_version="535.104.05",
-            python_version="3.10", pytorch_version="2.3.0+cu121",
-            env_vars="export PATH=/usr/local/cuda/bin:$PATH\nexport LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH\nexport CUDA_VISIBLE_DEVICES=0,1",
-            target_type="pool", pool_id=pool_cuda.id)
-        cfg2 = models.EnvConfig(
-            name="CANN 8.0 标准测试环境", cann_version="8.0.RC2", driver_version="24.1.rc2",
-            python_version="3.10", pytorch_version="2.3.0（torch-npu 适配）",
-            env_vars="source /usr/local/Ascend/ascend-toolkit/set_env.sh\nexport ASCEND_VISIBLE_DEVICES=0,1",
-            target_type="pool", pool_id=pool_ascend.id)
-        cfg3 = models.EnvConfig(
-            name="通用 Python 3.10 基础环境", python_version="3.10.12",
-            pytorch_version="2.1.0（CPU）",
-            env_vars="export PYENV_ROOT=/opt/pyenv\nexport WORK_HOME=/data/workspace",
-            target_type="machine", machine_id=m6.id)
-        db.add_all([cfg1, cfg2, cfg3])
 
         # ---------------- 历史巡检记录（与机器状态一致） ----------------
         def detail(ssh, cpu, mem, disk, comp):
@@ -152,6 +134,6 @@ def seed_if_empty() -> None:
         db.add_all([t1, t2, t3, t4])
 
         db.commit()
-        print("[EnvPilot] 首次启动：模拟数据初始化完成（3 资源池 / 8 机器 / 3 配置 / 巡检记录 / 历史任务）")
+        print("[EnvPilot] 首次启动：模拟数据初始化完成（3 资源池 / 8 机器 / 巡检记录 / 历史任务）")
     finally:
         db.close()

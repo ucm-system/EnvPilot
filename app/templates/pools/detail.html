@@ -85,33 +85,5 @@
     </div>
   </div>
 
-  <!-- 绑定配置 -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header">绑定环境配置（{{ configs | length }}）</div>
-      <div class="card-body p-0">
-        {% if configs %}
-        <table class="table table-hover mb-0">
-          <thead><tr><th>配置名称</th><th>CUDA</th><th>Driver</th><th>CANN</th><th>Python</th><th>PyTorch</th><th>环境变量</th></tr></thead>
-          <tbody>
-            {% for c in configs %}
-            <tr>
-              <td>{{ c.name }}</td>
-              <td>{{ c.cuda_version or "-" }}</td>
-              <td>{{ c.driver_version or "-" }}</td>
-              <td>{{ c.cann_version or "-" }}</td>
-              <td>{{ c.python_version or "-" }}</td>
-              <td>{{ c.pytorch_version or "-" }}</td>
-              <td class="text-muted small">{{ (c.env_vars or '-') | truncate(40) }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state">该资源池未绑定环境配置，可在 <a href="/configs">环境配置</a> 页面绑定</div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
 </div>
 {% endblock %}

@@ -365,7 +365,7 @@ def real_health_check(machine: models.Machine) -> dict:
             detail.append(_detail_item("Docker 配置", docker_ok, docker_msg))
             if not docker_ok:
                 warnings.append("Docker 未配置或未运行")
-        # SSH 不通时其余检查项未执行，不再逐项标红，由巡检总结统一说明
+        # SSH 不通时其余检查项未执行，不再逐项标红
     finally:
         if client is not None:
             try:
@@ -373,26 +373,8 @@ def real_health_check(machine: models.Machine) -> dict:
             except Exception:
                 pass
 
-    # ---- 总结：汇总各项正常/警告/异常情况 ----
-    checked = [d for d in detail if d["item"] != "巡检总结"]
-    abnormal_items = [d["item"] for d in checked if d["status"] == "abnormal"]
-    warning_items = [d["item"] for d in checked if d["status"] == "warning"]
-    if client is not None:
-        normal_count = len(checked) - len(abnormal_items) - len(warning_items)
-        parts = [f"共 {len(checked)} 项检查：{normal_count} 项正常"]
-        if warning_items:
-            parts.append(f"{len(warning_items)} 项警告（{'、'.join(warning_items)}）")
-        if abnormal_items:
-            parts.append(f"{len(abnormal_items)} 项异常（{'、'.join(abnormal_items)}）")
-        if not warning_items and not abnormal_items:
-            parts.append("未发现异常")
-        summary_msg = "，".join(parts)
-        summary_status = "abnormal" if abnormal_items else ("warning" if warning_items else "normal")
-    else:
-        summary_msg = "SSH 无法连通/登录，其余检查项均无法执行，请检查网络与 SSH 凭据后重试"
-        summary_status = "abnormal"
-    detail.append({"item": "巡检总结", "status": summary_status, "msg": summary_msg})
-
+    abnormal_items = [d["item"] for d in detail if d["status"] == "abnormal"]
+    warning_items = [d["item"] for d in detail if d["status"] == "warning"]
     return {
         "result": "abnormal" if abnormal_items else ("warning" if warning_items else "normal"),
         "reason": "；".join(reasons) if reasons else "；".join(warnings),

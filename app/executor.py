@@ -252,9 +252,6 @@ def _run_simulated(db: Session, task: models.Task) -> None:
             items = json.loads(record.detail) if record.detail else []
             for idx, item in enumerate(items, 1):
                 _append_log(db, task, f"  [{idx}] {item['item']}：{item['msg']}")
-            summary = next((it for it in items if it.get("item") == "巡检总结"), None)
-            if summary:
-                _append_log(db, task, f"巡检总结：{summary['msg']}")
             _append_log(db, task, f"巡检落库：{m.hostname} -> {'正常' if record.result == 'normal' else '异常'}")
         _append_log(db, task, "健康检查结果已写入巡检记录")
 

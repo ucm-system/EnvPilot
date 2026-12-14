@@ -104,16 +104,8 @@ def machine_detail(machine_id: int, request: Request, db: Session = Depends(get_
         .order_by(models.HealthCheckRecord.check_time.desc(), models.HealthCheckRecord.id.desc())
         .limit(20).all()
     )
-    # 绑定配置：直接绑定该机器 + 绑定其所属资源池的配置
-    configs = db.query(models.EnvConfig).filter(models.EnvConfig.machine_id == machine_id).all()
-    if machine.pool_id:
-        pool_configs = db.query(models.EnvConfig).filter(
-            models.EnvConfig.pool_id == machine.pool_id).all()
-        configs = configs + pool_configs
-    pools = db.query(models.Pool).order_by(models.Pool.id).all()
     return render(request, "machines/detail.html", {
         "active": "machines", "machine": machine, "records": records,
-        "configs": configs, "pools": pools,
     })
 
 
@@ -185,11 +177,9 @@ def machine_delete(machine_id: int, request: Request, db: Session = Depends(get_
     machine = db.get(models.Machine, machine_id)
     if machine is None:
         return RedirectResponse("/machines?err=机器不存在", status_code=303)
-    # 级联清理：巡检记录删除；绑定到该机器的配置解除绑定；任务保留但目标置空
+    # 级联清理：巡检记录删除；任务保留但目标置空
     db.query(models.HealthCheckRecord).filter(
         models.HealthCheckRecord.machine_id == machine_id).delete()
-    db.query(models.EnvConfig).filter(models.EnvConfig.machine_id == machine_id).update(
-        {"machine_id": None, "target_type": ""})
     db.query(models.Task).filter(models.Task.machine_id == machine_id).update(
         {"machine_id": None})
     db.delete(machine)

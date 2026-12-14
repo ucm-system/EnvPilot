@@ -19,10 +19,6 @@ from app.real_check import real_check_available, real_health_check, WARN_ITEMS
 MEM_THRESHOLD = 90
 DISK_THRESHOLD = 90
 
-# 真实巡检的检查项名称（模拟兜底时保持同一结构）
-CHECK_ITEMS = ["内存使用率", "磁盘使用率", "NPU/GPU 状态", "NPU/GPU 驱动版本", "网卡驱动版本", "Docker 配置"]
-
-
 def _st(item: str, ok: bool) -> str:
     """检查项状态：提醒级项异常标「警告」，其余标「异常」（与真实巡检一致）"""
     if ok:
@@ -48,8 +44,7 @@ def simulate_machine_check(machine: models.Machine) -> dict:
     })
     if not ssh_ok:
         reasons.append("SSH 连接失败")
-        # SSH 不通时其余检查项未执行，不再逐项标红，由巡检总结统一说明
-        _append_summary(detail, ssh_ok=False)
+        # SSH 不通时其余检查项未执行，不再逐项标红
         return {"result": "abnormal", "reason": "；".join(reasons), "detail": detail}
 
     # 内存使用率
@@ -104,33 +99,11 @@ def simulate_machine_check(machine: models.Machine) -> dict:
     if not docker_ok:
         warnings.append("Docker 未配置或未运行")
 
-    _append_summary(detail, ssh_ok=True)
     return {
         "result": "abnormal" if reasons else ("warning" if warnings else "normal"),
         "reason": "；".join(reasons) if reasons else "；".join(warnings),
         "detail": detail,
     }
-
-
-def _append_summary(detail: list, ssh_ok: bool) -> None:
-    """在巡检明细末尾追加总结项：共几项、几项正常、哪些警告、哪些异常"""
-    checked = [d for d in detail if d["item"] != "巡检总结"]
-    abnormal_items = [d["item"] for d in checked if d["status"] == "abnormal"]
-    warning_items = [d["item"] for d in checked if d["status"] == "warning"]
-    if ssh_ok:
-        normal_count = len(checked) - len(abnormal_items) - len(warning_items)
-        parts = [f"共 {len(checked)} 项检查：{normal_count} 项正常"]
-        if warning_items:
-            parts.append(f"{len(warning_items)} 项警告（{'、'.join(warning_items)}）")
-        if abnormal_items:
-            parts.append(f"{len(abnormal_items)} 项异常（{'、'.join(abnormal_items)}）")
-        if not warning_items and not abnormal_items:
-            parts.append("未发现异常")
-        msg = "，".join(parts)
-    else:
-        msg = "SSH 无法连通/登录，其余检查项均无法执行，请检查网络与 SSH 凭据后重试"
-    status = "abnormal" if abnormal_items else ("warning" if warning_items else "normal")
-    detail.append({"item": "巡检总结", "status": status, "msg": msg})
 
 
 def run_machine_check(db: Session, machine: models.Machine):

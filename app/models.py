@@ -4,7 +4,6 @@ ORM 模型定义（SQLAlchemy 2.0 风格）
 模型清单：
 - Pool               资源池
 - Machine            机器（服务器）
-- EnvConfig          环境配置（CUDA / Driver / CANN / Python / PyTorch / 环境变量）
 - HealthCheckRecord  健康检查记录
 - Task               任务（机器信息采集 / 健康检查 / 环境搭建 / 环境初始化 / 故障修复）
 """
@@ -73,28 +72,6 @@ class Machine(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
 
     pool: Mapped[Optional["Pool"]] = relationship(back_populates="machines")
-
-
-class EnvConfig(Base):
-    """环境配置（绑定到机器或资源池，一期仅存储展示，不下发）"""
-    __tablename__ = "env_configs"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(64), comment="配置名称")
-    cuda_version: Mapped[str] = mapped_column(String(32), default="", comment="CUDA 版本")
-    driver_version: Mapped[str] = mapped_column(String(32), default="", comment="驱动版本")
-    cann_version: Mapped[str] = mapped_column(String(32), default="", comment="CANN 版本（Ascend）")
-    python_version: Mapped[str] = mapped_column(String(32), default="", comment="Python 版本")
-    pytorch_version: Mapped[str] = mapped_column(String(32), default="", comment="PyTorch 版本")
-    env_vars: Mapped[str] = mapped_column(Text, default="", comment="环境变量，每行一个 KEY=VALUE")
-    # 绑定对象类型：machine / pool；两者都可为空（未绑定）
-    target_type: Mapped[str] = mapped_column(String(16), default="", comment="绑定类型 machine / pool / 空")
-    machine_id: Mapped[Optional[int]] = mapped_column(ForeignKey("machines.id"), nullable=True)
-    pool_id: Mapped[Optional[int]] = mapped_column(ForeignKey("pools.id"), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
-
-    machine: Mapped[Optional["Machine"]] = relationship()
-    pool: Mapped[Optional["Pool"]] = relationship()
 
 
 class HealthCheckRecord(Base):

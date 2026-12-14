@@ -79,38 +79,6 @@
     </div>
   </div>
 
-  <!-- 绑定的环境配置 -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>绑定环境配置（{{ configs | length }}）</span>
-        <a href="/configs" class="btn btn-sm btn-outline-primary">环境配置管理</a>
-      </div>
-      <div class="card-body p-0">
-        {% if configs %}
-        <table class="table table-hover mb-0">
-          <thead><tr><th>配置名称</th><th>CUDA</th><th>Driver</th><th>CANN</th><th>Python</th><th>PyTorch</th><th>绑定方式</th></tr></thead>
-          <tbody>
-            {% for c in configs %}
-            <tr>
-              <td>{{ c.name }}</td>
-              <td>{{ c.cuda_version or "-" }}</td>
-              <td>{{ c.driver_version or "-" }}</td>
-              <td>{{ c.cann_version or "-" }}</td>
-              <td>{{ c.python_version or "-" }}</td>
-              <td>{{ c.pytorch_version or "-" }}</td>
-              <td class="text-muted small">{{ '直接绑定机器' if c.machine_id == machine.id else ('继承资源池' if c.pool_id else '-') }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="empty-state">未绑定任何环境配置</div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-
   <!-- 历史巡检记录 -->
   <div class="col-12">
     <div class="card">

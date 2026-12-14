@@ -55,9 +55,8 @@ def pool_detail(pool_id: int, request: Request, db: Session = Depends(get_db)):
         return RedirectResponse("/pools?err=资源池不存在", status_code=303)
     # 可加入的机器：不属于任何资源池的机器 + 属于其他资源池的机器（允许移动）
     candidates = db.query(models.Machine).order_by(models.Machine.id).all()
-    configs = db.query(models.EnvConfig).filter(models.EnvConfig.pool_id == pool_id).all()
     return render(request, "pools/detail.html", {
-        "active": "pools", "pool": pool, "candidates": candidates, "configs": configs,
+        "active": "pools", "pool": pool, "candidates": candidates,
     })
 
 
@@ -97,10 +96,8 @@ def pool_delete(pool_id: int, request: Request, db: Session = Depends(get_db)):
     pool = db.get(models.Pool, pool_id)
     if pool is None:
         return RedirectResponse("/pools?err=资源池不存在", status_code=303)
-    # 池内机器移出（不删除机器）；绑定到池的配置解除绑定
+    # 池内机器移出（不删除机器）
     db.query(models.Machine).filter(models.Machine.pool_id == pool_id).update({"pool_id": None})
-    db.query(models.EnvConfig).filter(models.EnvConfig.pool_id == pool_id).update(
-        {"pool_id": None, "target_type": ""})
     db.query(models.Task).filter(models.Task.pool_id == pool_id).update({"pool_id": None})
     db.delete(pool)
     db.commit()

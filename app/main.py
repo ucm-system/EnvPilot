@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import init_db
 from app.seed import seed_if_empty
 from app.templating import render, templates
-from app.routers import dashboard, machines, pools, configs, health, tasks, docs
+from app.routers import dashboard, machines, pools, health, tasks, docs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -49,7 +49,6 @@ app.mount("/static", CachedStaticFiles(directory=os.path.join(BASE_DIR, "static"
 app.include_router(dashboard.router)
 app.include_router(machines.router)
 app.include_router(pools.router)
-app.include_router(configs.router)
 app.include_router(health.router)
 app.include_router(tasks.router)
 app.include_router(docs.router)
