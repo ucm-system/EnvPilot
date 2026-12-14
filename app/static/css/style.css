@@ -117,7 +117,7 @@ pre.log-view {
   color: #d6e2ff;
   padding: 1rem 1.1rem;
   border-radius: 10px;
-  max-height: 430px;
+  min-height: 430px;
   overflow: auto;
   font-size: .82rem;
   line-height: 1.55;
