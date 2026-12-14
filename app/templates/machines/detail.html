@@ -15,6 +15,12 @@
     <form method="post" action="/health/check/{{ machine.id }}" class="d-inline">
       <button class="btn btn-sm btn-outline-primary"><i class="bi bi-heart-pulse"></i> 触发巡检</button>
     </form>
+    {% if machine.status in ('abnormal', 'warning') %}
+    <form method="post" action="/health/repair/{{ machine.id }}" class="d-inline"
+          data-confirm="确认对 {{ machine.hostname }} 创建故障修复任务？">
+      <button class="btn btn-sm {{ 'btn-outline-danger' if machine.status == 'abnormal' else 'btn-outline-warning' }}"><i class="bi bi-tools"></i> 故障修复</button>
+    </form>
+    {% endif %}
     <a href="/tasks/new?machine_id={{ machine.id }}" class="btn btn-sm btn-outline-primary">
       <i class="bi bi-plus-lg"></i> 新建任务
     </a>
@@ -118,7 +124,7 @@
             <tr>
               <td class="text-muted small">{{ r.check_time | fmt_dt }}</td>
               <td><span class="badge text-bg-{{ CHECK_RESULT_CLASS[r.result] }}">{{ CHECK_RESULT_LABELS[r.result] }}</span></td>
-              <td class="text-danger small">{{ r.reason or "-" }}</td>
+              <td class="small {{ 'text-danger' if r.result == 'abnormal' else 'text-warning-emphasis' if r.result == 'warning' else 'text-muted' }}">{{ r.reason or "-" }}</td>
               <td>
                 <ul class="mb-0 ps-3 small text-muted">
                   {% for item in r.detail | from_json %}

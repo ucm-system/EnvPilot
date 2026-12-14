@@ -15,8 +15,9 @@ router = APIRouter()
 def dashboard(request: Request, db: Session = Depends(get_db)):
     total = db.query(models.Machine).count()
     normal = db.query(models.Machine).filter(models.Machine.status == "normal").count()
+    warning = db.query(models.Machine).filter(models.Machine.status == "warning").count()
     abnormal = db.query(models.Machine).filter(models.Machine.status == "abnormal").count()
-    unknown = total - normal - abnormal
+    unknown = total - normal - warning - abnormal
     pool_count = db.query(models.Pool).count()
 
     recent_checks = (
@@ -34,7 +35,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
     abnormal_machines = (
         db.query(models.Machine)
         .options(joinedload(models.Machine.pool))
-        .filter(models.Machine.status == "abnormal")
+        .filter(models.Machine.status.in_(["abnormal", "warning"]))
         .order_by(models.Machine.id.desc())
         .all()
     )
@@ -43,6 +44,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         "active": "dashboard",
         "total": total,
         "normal": normal,
+        "warning": warning,
         "abnormal": abnormal,
         "unknown": unknown,
         "pool_count": pool_count,

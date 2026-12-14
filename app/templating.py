@@ -27,7 +27,7 @@ templates.env.auto_reload = False
 # ---------------------------------------------------------------------------
 templates.env.globals.update({
     "MACHINE_STATUS": MACHINE_STATUS,
-    "MACHINE_STATUS_CLASS": {"normal": "success", "abnormal": "danger", "unknown": "secondary"},
+    "MACHINE_STATUS_CLASS": {"normal": "success", "warning": "warning", "abnormal": "danger", "unknown": "secondary"},
     "TASK_STATUS": TASK_STATUS,
     "TASK_STATUS_CLASS": {"pending": "secondary", "running": "primary", "success": "success", "failed": "danger"},
     "TASK_TYPES": TASK_TYPES,
@@ -38,8 +38,8 @@ templates.env.globals.update({
         "init": "环境初始化",
         "repair": "故障修复",
     },
-    "CHECK_RESULT_LABELS": {"normal": "正常", "abnormal": "异常"},
-    "CHECK_RESULT_CLASS": {"normal": "success", "abnormal": "danger"},
+    "CHECK_RESULT_LABELS": {"normal": "正常", "warning": "警告", "abnormal": "异常"},
+    "CHECK_RESULT_CLASS": {"normal": "success", "warning": "warning", "abnormal": "danger"},
     # 巡检明细项状态（含警告级：内存/磁盘/Docker/网卡驱动等提醒项）
     "ITEM_STATUS_CLASS": {"normal": "success", "warning": "warning", "abnormal": "danger"},
     "ITEM_STATUS_LABELS": {"normal": "正常", "warning": "警告", "abnormal": "异常"},

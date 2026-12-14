@@ -3,8 +3,8 @@
 
 {% block content %}
 <!-- 统计卡片 -->
-<div class="row g-3 mb-4">
-  <div class="col-md-3 col-6">
+<div class="row g-3 mb-4 row-cols-2 row-cols-lg-5">
+  <div class="col">
     <a class="stat-card" href="/machines">
       <div class="d-flex justify-content-between align-items-start">
         <div>
@@ -15,7 +15,7 @@
       </div>
     </a>
   </div>
-  <div class="col-md-3 col-6">
+  <div class="col">
     <a class="stat-card" href="/machines?status=normal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
@@ -26,7 +26,18 @@
       </div>
     </a>
   </div>
-  <div class="col-md-3 col-6">
+  <div class="col">
+    <a class="stat-card" href="/machines?status=warning">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-num text-warning-emphasis">{{ warning }}</div>
+          <div class="stat-label">警告机器</div>
+        </div>
+        <i class="bi bi-exclamation-triangle stat-icon text-warning-emphasis"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col">
     <a class="stat-card" href="/machines?status=abnormal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
@@ -37,7 +48,7 @@
       </div>
     </a>
   </div>
-  <div class="col-md-3 col-6">
+  <div class="col">
     <a class="stat-card" href="/pools">
       <div class="d-flex justify-content-between align-items-start">
         <div>
@@ -122,7 +133,7 @@
   <div class="col-12">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-exclamation-triangle text-danger"></i> 当前异常机器（{{ abnormal }} 台）</span>
+        <span><i class="bi bi-exclamation-triangle text-danger"></i> 异常 / 警告机器（{{ abnormal_machines | length }} 台）</span>
         <a href="/health" class="btn btn-sm btn-outline-danger"><i class="bi bi-tools me-1"></i>去巡检 / 修复</a>
       </div>
       <div class="card-body p-0">
@@ -136,14 +147,14 @@
               <td>{{ m.ip }}</td>
               <td>{{ m.env_type }}</td>
               <td>{{ m.pool.name if m.pool else "-" }}</td>
-              <td><span class="badge text-bg-danger">异常</span></td>
+              <td><span class="badge text-bg-{{ 'danger' if m.status == 'abnormal' else 'warning' }}">{{ '异常' if m.status == 'abnormal' else '警告' }}</span></td>
               <td class="text-end">
                 <form method="post" action="/health/check/{{ m.id }}" class="d-inline">
                   <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>重新巡检</button>
                 </form>
                 <form method="post" action="/health/repair/{{ m.id }}" class="d-inline"
                       data-confirm="确认对 {{ m.hostname }} 创建故障修复任务？">
-                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-tools me-1"></i>故障修复</button>
+                  <button class="btn btn-sm {{ 'btn-outline-danger' if m.status == 'abnormal' else 'btn-outline-warning' }}"><i class="bi bi-tools me-1"></i>故障修复</button>
                 </form>
               </td>
             </tr>
@@ -151,7 +162,7 @@
           </tbody>
         </table>
         {% else %}
-        <div class="empty-state">所有机器状态正常（或尚未巡检），无异常机器</div>
+        <div class="empty-state">所有机器状态正常（或尚未巡检），无异常 / 警告机器</div>
         {% endif %}
       </div>
     </div>

@@ -106,8 +106,8 @@ def simulate_machine_check(machine: models.Machine) -> dict:
 
     _append_summary(detail, ssh_ok=True)
     return {
-        "result": "abnormal" if reasons else "normal",
-        "reason": "；".join(reasons),
+        "result": "abnormal" if reasons else ("warning" if warnings else "normal"),
+        "reason": "；".join(reasons) if reasons else "；".join(warnings),
         "detail": detail,
     }
 

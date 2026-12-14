@@ -49,9 +49,10 @@ def health_page(request: Request, db: Session = Depends(get_db), q: str = "", st
         .limit(20).all()
     )
     abnormal_count = db.query(models.Machine).filter(models.Machine.status == "abnormal").count()
+    warning_count = db.query(models.Machine).filter(models.Machine.status == "warning").count()
     return render(request, "health/list.html", {
         "active": "health", "machines": machines, "latest": latest,
-        "records": records, "abnormal_count": abnormal_count,
+        "records": records, "abnormal_count": abnormal_count, "warning_count": warning_count,
         "q": q, "status": status,
     })
 

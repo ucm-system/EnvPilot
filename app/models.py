@@ -20,8 +20,8 @@ from app.database import Base
 # 状态 / 枚举常量（供业务代码与模板共享）
 # ---------------------------------------------------------------------------
 
-# 机器状态
-MACHINE_STATUS = {"normal": "正常", "abnormal": "异常", "unknown": "未检测"}
+# 机器状态（warning：巡检仅有提醒级问题时置为警告）
+MACHINE_STATUS = {"normal": "正常", "warning": "警告", "abnormal": "异常", "unknown": "未检测"}
 # 任务状态
 TASK_STATUS = {"pending": "等待执行", "running": "执行中", "success": "执行成功", "failed": "执行失败"}
 # 任务类型（一期固定五种）
@@ -60,7 +60,7 @@ class Machine(Base):
     env_type: Mapped[str] = mapped_column(String(16), default="通用", comment="环境类型 CUDA / Ascend / 通用")
     os_info: Mapped[str] = mapped_column(String(128), default="", comment="操作系统")
     hardware_info: Mapped[str] = mapped_column(Text, default="", comment="硬件信息，如 GPU/NPU 卡型")
-    # 状态由健康检查驱动：normal / abnormal / unknown，新增机器默认未检测
+    # 状态由健康检查驱动：normal / warning / abnormal / unknown，新增机器默认未检测
     status: Mapped[str] = mapped_column(String(16), default="unknown", comment="状态")
     pool_id: Mapped[Optional[int]] = mapped_column(ForeignKey("pools.id"), nullable=True, comment="所属资源池")
     # SSH 连接配置：填写用户名+密码后，健康检查与机器信息采集走真实 SSH 执行；

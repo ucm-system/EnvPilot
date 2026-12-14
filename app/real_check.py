@@ -394,8 +394,8 @@ def real_health_check(machine: models.Machine) -> dict:
     detail.append({"item": "巡检总结", "status": summary_status, "msg": summary_msg})
 
     return {
-        "result": "abnormal" if abnormal_items else "normal",
-        "reason": "；".join(reasons),
+        "result": "abnormal" if abnormal_items else ("warning" if warning_items else "normal"),
+        "reason": "；".join(reasons) if reasons else "；".join(warnings),
         "detail": detail,
     }
 

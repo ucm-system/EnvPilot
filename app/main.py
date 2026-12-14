@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.database import init_db
 from app.seed import seed_if_empty
-from app.templating import render
+from app.templating import render, templates
 from app.routers import dashboard, machines, pools, configs, health, tasks, docs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -57,13 +57,13 @@ app.include_router(docs.router)
 
 @app.exception_handler(404)
 async def page_not_found(request: Request, _exc):
-    return render(request, "error.html", {
+    return templates.TemplateResponse(request, "error.html", {
         "active": "", "code": 404, "message": "页面不存在，请检查访问地址或从左侧导航进入",
-    })
+    }, status_code=404)
 
 
 @app.exception_handler(500)
 async def server_error(request: Request, _exc):
-    return render(request, "error.html", {
+    return templates.TemplateResponse(request, "error.html", {
         "active": "", "code": 500, "message": "服务内部错误，请查看服务端日志排查",
-    })
+    }, status_code=500)
