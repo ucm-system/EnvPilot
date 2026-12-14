@@ -98,7 +98,7 @@ def seed_if_empty() -> None:
         db.add_all(recs)
 
         # ---------------- 历史任务 ----------------
-        t1 = models.Task(name="机器信息采集 - gpu-node-01", task_type="collect",
+        t1 = models.Task(name="[示例] 机器信息采集 - gpu-node-01", task_type="collect",
                          target_type="machine", machine_id=m1.id, status="success",
                          created_at=now - timedelta(days=1, hours=2),
                          started_at=now - timedelta(days=1, hours=2),
@@ -108,14 +108,14 @@ def seed_if_empty() -> None:
                   "[10:00:03] 采集 GPU 信息：NVIDIA T4 x2\n"
                   "[10:00:04] 采集网络信息：内网 IP 192.168.10.11\n"
                   "[10:00:05] 信息采集完成，结果已写入机器台账\n")
-        t2 = models.Task(name="健康检查 - gpu-node-02", task_type="health",
+        t2 = models.Task(name="[示例] 健康检查 - gpu-node-02", task_type="health",
                          target_type="machine", machine_id=m2.id, status="success",
                          created_at=now - timedelta(hours=1), started_at=now - timedelta(hours=1),
                          finished_at=now - timedelta(minutes=59))
         t2.log = ("[11:00:01] 任务开始执行，目标：gpu-node-02(192.168.10.12)\n"
                   "[11:00:02] 巡检完成：异常（磁盘使用率过高、驱动异常）\n"
                   "[11:00:03] 结果已写入巡检记录\n")
-        t3 = models.Task(name="环境搭建 - npu-node-01", task_type="setup",
+        t3 = models.Task(name="[示例] 环境搭建 - npu-node-01", task_type="setup",
                          target_type="machine", machine_id=m4.id, status="success",
                          created_at=now - timedelta(days=2), started_at=now - timedelta(days=2),
                          finished_at=now - timedelta(days=2, minutes=-6))
@@ -124,7 +124,7 @@ def seed_if_empty() -> None:
                   "[09:30:05] 配置环境变量 ... OK\n"
                   "[09:30:07] 验证 npu-smi ... OK\n"
                   "[09:30:08] 环境搭建完成\n")
-        t4 = models.Task(name="故障修复 - npu-node-02", task_type="repair",
+        t4 = models.Task(name="[示例] 故障修复 - npu-node-02", task_type="repair",
                          target_type="machine", machine_id=m5.id, status="failed",
                          created_at=now - timedelta(minutes=25), started_at=now - timedelta(minutes=24),
                          finished_at=now - timedelta(minutes=23))
