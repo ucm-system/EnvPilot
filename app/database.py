@@ -72,7 +72,7 @@ def _sqlite_migrate() -> None:
     轻量列迁移：create_all 只建新表不改旧表，
     对升级前已存在的库，补充新增字段（不影响已有数据）。
     - machines：SSH 字段
-    - tasks：执行子类型（task_kind）与子类型参数（params）
+    - tasks：执行子类型（task_kind）、子类型参数（params）、结构化结果（result_json）
     """
     with engine.connect() as conn:
         cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(machines)").fetchall()]
@@ -84,12 +84,14 @@ def _sqlite_migrate() -> None:
         if cols and "ssh_password" not in cols:
             statements.append("ALTER TABLE machines ADD COLUMN ssh_password VARCHAR(128) NOT NULL DEFAULT ''")
 
-        # 任务表：执行子类型与子类型参数
+        # 任务表：执行子类型、子类型参数、结构化执行结果
         task_cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tasks)").fetchall()]
         if task_cols and "task_kind" not in task_cols:
             statements.append("ALTER TABLE tasks ADD COLUMN task_kind VARCHAR(32) NOT NULL DEFAULT ''")
         if task_cols and "params" not in task_cols:
             statements.append("ALTER TABLE tasks ADD COLUMN params TEXT NOT NULL DEFAULT ''")
+        if task_cols and "result_json" not in task_cols:
+            statements.append("ALTER TABLE tasks ADD COLUMN result_json TEXT NOT NULL DEFAULT ''")
 
         for stmt in statements:
             conn.exec_driver_sql(stmt)

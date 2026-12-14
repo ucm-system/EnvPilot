@@ -43,6 +43,11 @@ templates.env.globals.update({
     # 巡检明细项状态（含警告级：内存/磁盘/Docker/网卡驱动等提醒项）
     "ITEM_STATUS_CLASS": {"normal": "success", "warning": "warning", "abnormal": "danger"},
     "ITEM_STATUS_LABELS": {"normal": "正常", "warning": "警告", "abnormal": "异常"},
+    # 任务执行结果明细状态（result_json.items[].status）
+    "RESULT_ITEM_CLASS": {"success": "success", "normal": "success", "warning": "warning",
+                          "abnormal": "danger", "failed": "danger", "skipped": "secondary"},
+    "RESULT_ITEM_LABELS": {"success": "成功", "normal": "正常", "warning": "警告",
+                           "abnormal": "异常", "failed": "失败", "skipped": "跳过"},
     "ARCH_LABELS": {"x86_64": "x86_64", "ARM64": "ARM64"},
     "TARGET_TYPE_LABELS": {"machine": "单台机器", "pool": "整个资源池"},
     # 执行子类型（EnvPreCheck 能力）

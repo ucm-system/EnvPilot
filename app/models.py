@@ -91,7 +91,7 @@ class HealthCheckRecord(Base):
 
 
 class Task(Base):
-    """任务（一期全部模拟执行，日志为模拟输出）"""
+    """任务（全部真实执行；日志实时写入，结果摘要存 result_json）"""
     __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -110,6 +110,8 @@ class Task(Base):
     # pending / running / success / failed
     status: Mapped[str] = mapped_column(String(16), default="pending", comment="任务状态")
     log: Mapped[str] = mapped_column(Text, default="", comment="执行日志（追加写入）")
+    # 结构化执行结果：{"summary": "汇总一句话", "items": [{"label": 机器名, "status": ..., "msg": ...}]}
+    result_json: Mapped[str] = mapped_column(Text, default="", comment="结构化执行结果（JSON）")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
