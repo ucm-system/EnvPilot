@@ -124,7 +124,7 @@
             <td class="text-danger small">{{ r.reason or "-" }}</td>
             <td class="small text-muted">
               {% for item in r.detail | from_json %}
-              <span class="badge text-bg-{{ 'success' if item.status == 'normal' else 'danger' }} me-1">{{ item.item }}</span>
+              <span class="badge text-bg-{{ ITEM_STATUS_CLASS.get(item.status, 'secondary') }} me-1">{{ ITEM_STATUS_LABELS.get(item.status, item.status) }} · {{ item.item }}</span>
               {% endfor %}
             </td>
           </tr>

@@ -123,8 +123,8 @@
                 <ul class="mb-0 ps-3 small text-muted">
                   {% for item in r.detail | from_json %}
                   <li>{{ item.item }}：
-                    <span class="badge text-bg-{{ 'success' if item.status == 'normal' else 'danger' }} me-1">
-                      {{ '正常' if item.status == 'normal' else '异常' }}</span>{{ item.msg }}
+                    <span class="badge text-bg-{{ ITEM_STATUS_CLASS.get(item.status, 'secondary') }} me-1">
+                      {{ ITEM_STATUS_LABELS.get(item.status, item.status) }}</span>{{ item.msg }}
                   </li>
                   {% endfor %}
                 </ul>

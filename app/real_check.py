@@ -24,6 +24,21 @@ from app import models
 MEM_THRESHOLD = 90      # 内存使用率 %
 DISK_THRESHOLD = 90     # 磁盘使用率 %
 
+# 提醒级检查项：异常时标「警告」（黄色），不影响机器正常/异常结论；
+# 其余项（SSH 连通性 / NPU/GPU 状态 / NPU/GPU 驱动版本）异常仍判「异常」（红色）
+WARN_ITEMS = {"内存使用率", "磁盘使用率", "网卡驱动版本", "Docker 配置"}
+
+
+def _detail_item(item: str, ok: bool, msg: str) -> dict:
+    """组装检查项结果：提醒级项异常标「警告」，其余标「异常」"""
+    if ok:
+        status = "normal"
+    elif item in WARN_ITEMS:
+        status = "warning"
+    else:
+        status = "abnormal"
+    return {"item": item, "status": status, "msg": msg}
+
 CONNECT_TIMEOUT = 4      # TCP / SSH 连接超时（秒）；不可达机器快速失败，避免页面久等
 CMD_TIMEOUT = 10         # 单条远程命令超时（秒）
 
@@ -277,7 +292,7 @@ def real_health_check(machine: models.Machine) -> dict:
     真实健康检查（要求机器已配置 SSH 凭据），返回结构：
         {"result": "normal"/"abnormal", "reason": "...", "detail": [...]}
     """
-    detail, reasons = [], []
+    detail, reasons, warnings = [], [], []
     port = machine.ssh_port or 22
 
     # 1. SSH 连通性（TCP + 登录）
@@ -304,54 +319,53 @@ def real_health_check(machine: models.Machine) -> dict:
             # ---- 已登录：执行全部真实检查（各项给出具体查到的版本/数值）----
             mem, total_kb = _mem_usage(client)
             if mem is None:
-                detail.append({"item": "内存使用率", "status": "abnormal", "msg": "采集失败（/proc/meminfo）"})
-                reasons.append("内存使用率采集失败")
+                detail.append(_detail_item("内存使用率", False, "采集失败（/proc/meminfo）"))
+                warnings.append("内存使用率采集失败")
             else:
                 ok = mem < MEM_THRESHOLD
                 total_g = round((total_kb or 0) / 1024 / 1024)
                 avail_g = round(total_g * (100 - mem) / 100)
-                detail.append({"item": "内存使用率", "status": "normal" if ok else "abnormal",
-                               "msg": f"使用率 {mem}%（总 {total_g}G，可用 {avail_g}G，阈值 {MEM_THRESHOLD}%）"})
+                detail.append(_detail_item(
+                    "内存使用率", ok,
+                    f"使用率 {mem}%（总 {total_g}G，可用 {avail_g}G，阈值 {MEM_THRESHOLD}%）"))
                 if not ok:
-                    reasons.append(f"内存使用率过高（{mem}%）")
+                    warnings.append(f"内存使用率过高（{mem}%）")
 
             disks = _disk_usage(client)
             if not disks:
-                detail.append({"item": "磁盘使用率", "status": "abnormal", "msg": "采集失败（df）"})
-                reasons.append("磁盘使用率采集失败")
+                detail.append(_detail_item("磁盘使用率", False, "采集失败（df）"))
+                warnings.append("磁盘使用率采集失败")
             else:
                 worst_mount, worst, _tg, _ug = max(disks, key=lambda x: x[1])
                 ok = worst < DISK_THRESHOLD
-                detail.append({"item": "磁盘使用率", "status": "normal" if ok else "abnormal",
-                               "msg": "，".join(f"{mount} 使用 {ug}G/{tg}G（{pct}%）"
-                                               for mount, pct, tg, ug in disks)
-                                      + f"（阈值 {DISK_THRESHOLD}%）"})
+                detail.append(_detail_item(
+                    "磁盘使用率", ok,
+                    "，".join(f"{mount} 使用 {ug}G/{tg}G（{pct}%）"
+                              for mount, pct, tg, ug in disks)
+                    + f"（阈值 {DISK_THRESHOLD}%）"))
                 if not ok:
-                    reasons.append(f"磁盘使用率过高（{worst_mount} {worst}%）")
+                    warnings.append(f"磁盘使用率过高（{worst_mount} {worst}%）")
 
             accel_ok, accel_msg, _names = _accel_status(client, machine.env_type)
-            detail.append({"item": "NPU/GPU 状态", "status": "normal" if accel_ok else "abnormal", "msg": accel_msg})
+            detail.append(_detail_item("NPU/GPU 状态", accel_ok, accel_msg))
             if not accel_ok:
                 reasons.append("NPU/GPU 状态异常")
 
             drv_ok, drv_msg = _accel_driver(client, machine.env_type)
-            detail.append({"item": "NPU/GPU 驱动版本", "status": "normal" if drv_ok else "abnormal", "msg": drv_msg})
+            detail.append(_detail_item("NPU/GPU 驱动版本", drv_ok, drv_msg))
             if not drv_ok:
                 reasons.append("NPU/GPU 驱动版本获取失败")
 
             nic_ok, nic_msg, _nics = _nic_drivers(client)
-            detail.append({"item": "网卡驱动版本", "status": "normal" if nic_ok else "abnormal", "msg": nic_msg})
+            detail.append(_detail_item("网卡驱动版本", nic_ok, nic_msg))
             if not nic_ok:
-                reasons.append("网卡驱动版本获取失败")
+                warnings.append("网卡驱动版本获取失败")
 
             docker_ok, docker_msg = _docker_status(client)
-            detail.append({"item": "Docker 配置", "status": "normal" if docker_ok else "abnormal", "msg": docker_msg})
+            detail.append(_detail_item("Docker 配置", docker_ok, docker_msg))
             if not docker_ok:
-                reasons.append("Docker 未配置或未运行")
-        else:
-            # ---- SSH 不通：其余检查项均无法执行 ----
-            for name in ("内存使用率", "磁盘使用率", "NPU/GPU 状态", "NPU/GPU 驱动版本", "网卡驱动版本", "Docker 配置"):
-                detail.append({"item": name, "status": "abnormal", "msg": "无法采集（依赖 SSH）"})
+                warnings.append("Docker 未配置或未运行")
+        # SSH 不通时其余检查项未执行，不再逐项标红，由巡检总结统一说明
     finally:
         if client is not None:
             try:
@@ -359,19 +373,25 @@ def real_health_check(machine: models.Machine) -> dict:
             except Exception:
                 pass
 
-    # ---- 总结：汇总各项正常/异常情况 ----
+    # ---- 总结：汇总各项正常/警告/异常情况 ----
     checked = [d for d in detail if d["item"] != "巡检总结"]
     abnormal_items = [d["item"] for d in checked if d["status"] == "abnormal"]
+    warning_items = [d["item"] for d in checked if d["status"] == "warning"]
     if client is not None:
-        normal_count = len(checked) - len(abnormal_items)
+        normal_count = len(checked) - len(abnormal_items) - len(warning_items)
+        parts = [f"共 {len(checked)} 项检查：{normal_count} 项正常"]
+        if warning_items:
+            parts.append(f"{len(warning_items)} 项警告（{'、'.join(warning_items)}）")
         if abnormal_items:
-            summary_msg = (f"共 {len(checked)} 项检查：{normal_count} 项正常，"
-                           f"{len(abnormal_items)} 项异常（{'、'.join(abnormal_items)}）")
-        else:
-            summary_msg = f"共 {len(checked)} 项检查：全部正常，未发现异常"
+            parts.append(f"{len(abnormal_items)} 项异常（{'、'.join(abnormal_items)}）")
+        if not warning_items and not abnormal_items:
+            parts.append("未发现异常")
+        summary_msg = "，".join(parts)
+        summary_status = "abnormal" if abnormal_items else ("warning" if warning_items else "normal")
     else:
         summary_msg = "SSH 无法连通/登录，其余检查项均无法执行，请检查网络与 SSH 凭据后重试"
-    detail.append({"item": "巡检总结", "status": "abnormal" if abnormal_items else "normal", "msg": summary_msg})
+        summary_status = "abnormal"
+    detail.append({"item": "巡检总结", "status": summary_status, "msg": summary_msg})
 
     return {
         "result": "abnormal" if abnormal_items else "normal",
